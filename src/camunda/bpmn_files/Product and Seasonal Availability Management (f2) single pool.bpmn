@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_F2SinglePool" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.0.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <bpmn:collaboration id="Collaboration_F2SinglePool">
+    <bpmn:participant id="Participant_F2" name="Product and Seasonal Availability Management (F2)" processRef="Process_F2SinglePool" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_F2SinglePool" name="Product and Seasonal Availability Management (f2) - single pool" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_F2">
+      <bpmn:lane id="Lane_Producer" name="Producer">
+        <bpmn:flowNodeRef>Start_UpdateWanted</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EnterProducerId</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SelectProduct</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateInfo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Submit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Correct</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Completed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Marketplace" name="Marketplace">
+        <bpmn:flowNodeRef>Task_FetchNames</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_AnyProducts</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_NoProducts</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FetchDetails</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Validate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_DetailsValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RequestCorrections</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateAvailability</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <!-- Producer lane -->
+    <bpmn:startEvent id="Start_UpdateWanted" name="Producer wants to Update Stock / Season">
+      <bpmn:outgoing>Flow_ToEnterId</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_EnterProducerId" name="Request Product Names (Enter Producer ID)">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="f2-find-products" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToEnterId</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToFetchNames</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_SelectProduct" name="Select Specific Product to Update from List">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_HasProducts</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToFetchDetails</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UpdateInfo" name="Update Stock and Seasonal Product Information">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="f2-stock-update" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_DetailsToUpdate</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToSubmit</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_Submit" name="Submit Stock / Seasonal Updates">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="submit-stock-update" retries="3" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="correctionLoop" value="enabled" />
+          <zeebe:header key="singlePool" value="true" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToSubmit</bpmn:incoming>
+      <bpmn:incoming>Flow_CorrectedToSubmit</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToValidate</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Task_Correct" name="Correct Stock / Seasonal Details">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="f2-stock-update" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToCorrect</bpmn:incoming>
+      <bpmn:outgoing>Flow_CorrectedToSubmit</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_Completed" name="Stock / Seasonal Update Completed">
+      <bpmn:incoming>Flow_ToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- Marketplace lane -->
+    <bpmn:serviceTask id="Task_FetchNames" name="Fetch Product Names">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="fetch-product-names" retries="3" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="singlePool" value="true" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToFetchNames</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToAnyProducts</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_AnyProducts" name="Any Products?" default="Flow_NoProducts">
+      <bpmn:incoming>Flow_ToAnyProducts</bpmn:incoming>
+      <bpmn:outgoing>Flow_HasProducts</bpmn:outgoing>
+      <bpmn:outgoing>Flow_NoProducts</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_NoProducts" name="No products">
+      <bpmn:incoming>Flow_NoProducts</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Task_FetchDetails" name="Fetch Requested Product Details">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="fetch-product-details" retries="3" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="singlePool" value="true" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToFetchDetails</bpmn:incoming>
+      <bpmn:outgoing>Flow_DetailsToUpdate</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Validate" name="Validate and Standardise Details">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="validate-stock-update" retries="3" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="singlePool" value="true" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToValidate</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToDetailsValid</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_DetailsValid" name="Details valid?" default="Flow_Invalid">
+      <bpmn:incoming>Flow_ToDetailsValid</bpmn:incoming>
+      <bpmn:outgoing>Flow_Valid</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Invalid</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_RequestCorrections" name="Request Corrections">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="request-stock-corrections" retries="3" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="singlePool" value="true" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Invalid</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToCorrect</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_UpdateAvailability" name="Update Product Availability and Quantity">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="update-product-stock" retries="3" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="singlePool" value="true" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Valid</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- Sequence flows -->
+    <bpmn:sequenceFlow id="Flow_ToEnterId" sourceRef="Start_UpdateWanted" targetRef="Task_EnterProducerId" />
+    <bpmn:sequenceFlow id="Flow_ToFetchNames" sourceRef="Task_EnterProducerId" targetRef="Task_FetchNames" />
+    <bpmn:sequenceFlow id="Flow_ToAnyProducts" sourceRef="Task_FetchNames" targetRef="Gateway_AnyProducts" />
+    <bpmn:sequenceFlow id="Flow_HasProducts" name="Yes" sourceRef="Gateway_AnyProducts" targetRef="Task_SelectProduct">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=hasPublishedProducts = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_NoProducts" name="No" sourceRef="Gateway_AnyProducts" targetRef="End_NoProducts" />
+    <bpmn:sequenceFlow id="Flow_ToFetchDetails" sourceRef="Task_SelectProduct" targetRef="Task_FetchDetails" />
+    <bpmn:sequenceFlow id="Flow_DetailsToUpdate" sourceRef="Task_FetchDetails" targetRef="Task_UpdateInfo" />
+    <bpmn:sequenceFlow id="Flow_ToSubmit" sourceRef="Task_UpdateInfo" targetRef="Task_Submit" />
+    <bpmn:sequenceFlow id="Flow_ToValidate" sourceRef="Task_Submit" targetRef="Task_Validate" />
+    <bpmn:sequenceFlow id="Flow_ToDetailsValid" sourceRef="Task_Validate" targetRef="Gateway_DetailsValid" />
+    <bpmn:sequenceFlow id="Flow_Valid" name="Valid details" sourceRef="Gateway_DetailsValid" targetRef="Task_UpdateAvailability">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=detailsValid = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Invalid" name="Invalid details" sourceRef="Gateway_DetailsValid" targetRef="Task_RequestCorrections" />
+    <bpmn:sequenceFlow id="Flow_ToCorrect" sourceRef="Task_RequestCorrections" targetRef="Task_Correct" />
+    <bpmn:sequenceFlow id="Flow_CorrectedToSubmit" sourceRef="Task_Correct" targetRef="Task_Submit" />
+    <bpmn:sequenceFlow id="Flow_ToEnd" sourceRef="Task_UpdateAvailability" targetRef="End_Completed" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_F2SinglePool">
+    <bpmndi:BPMNPlane id="BPMNPlane_F2SinglePool" bpmnElement="Collaboration_F2SinglePool">
+      <bpmndi:BPMNShape id="Participant_F2_di" bpmnElement="Participant_F2" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1660" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Producer_di" bpmnElement="Lane_Producer" isHorizontal="true">
+        <dc:Bounds x="190" y="80" width="1630" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Marketplace_di" bpmnElement="Lane_Marketplace" isHorizontal="true">
+        <dc:Bounds x="190" y="380" width="1630" height="300" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Start_UpdateWanted_di" bpmnElement="Start_UpdateWanted">
+        <dc:Bounds x="232" y="192" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="205" y="235" width="90" height="40" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_EnterProducerId_di" bpmnElement="Task_EnterProducerId">
+        <dc:Bounds x="320" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_FetchNames_di" bpmnElement="Task_FetchNames">
+        <dc:Bounds x="470" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AnyProducts_di" bpmnElement="Gateway_AnyProducts" isMarkerVisible="true">
+        <dc:Bounds x="620" y="455" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="675" y="440" width="72" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_NoProducts_di" bpmnElement="End_NoProducts">
+        <dc:Bounds x="627" y="582" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="615" y="625" width="60" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SelectProduct_di" bpmnElement="Task_SelectProduct">
+        <dc:Bounds x="720" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_FetchDetails_di" bpmnElement="Task_FetchDetails">
+        <dc:Bounds x="870" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_UpdateInfo_di" bpmnElement="Task_UpdateInfo">
+        <dc:Bounds x="1020" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Submit_di" bpmnElement="Task_Submit">
+        <dc:Bounds x="1170" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Correct_di" bpmnElement="Task_Correct">
+        <dc:Bounds x="1170" y="285" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Validate_di" bpmnElement="Task_Validate">
+        <dc:Bounds x="1320" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DetailsValid_di" bpmnElement="Gateway_DetailsValid" isMarkerVisible="true">
+        <dc:Bounds x="1470" y="455" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1461" y="425" width="68" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RequestCorrections_di" bpmnElement="Task_RequestCorrections">
+        <dc:Bounds x="1445" y="570" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_UpdateAvailability_di" bpmnElement="Task_UpdateAvailability">
+        <dc:Bounds x="1590" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Completed_di" bpmnElement="End_Completed">
+        <dc:Bounds x="1722" y="192" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1695" y="140" width="90" height="40" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_ToEnterId_di" bpmnElement="Flow_ToEnterId">
+        <di:waypoint x="268" y="210" />
+        <di:waypoint x="320" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToFetchNames_di" bpmnElement="Flow_ToFetchNames">
+        <di:waypoint x="420" y="210" />
+        <di:waypoint x="445" y="210" />
+        <di:waypoint x="445" y="480" />
+        <di:waypoint x="470" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToAnyProducts_di" bpmnElement="Flow_ToAnyProducts">
+        <di:waypoint x="570" y="480" />
+        <di:waypoint x="620" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_HasProducts_di" bpmnElement="Flow_HasProducts">
+        <di:waypoint x="645" y="455" />
+        <di:waypoint x="645" y="210" />
+        <di:waypoint x="720" y="210" />
+        <bpmndi:BPMNLabel><dc:Bounds x="652" y="330" width="20" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NoProducts_di" bpmnElement="Flow_NoProducts">
+        <di:waypoint x="645" y="505" />
+        <di:waypoint x="645" y="582" />
+        <bpmndi:BPMNLabel><dc:Bounds x="652" y="535" width="15" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToFetchDetails_di" bpmnElement="Flow_ToFetchDetails">
+        <di:waypoint x="820" y="210" />
+        <di:waypoint x="845" y="210" />
+        <di:waypoint x="845" y="480" />
+        <di:waypoint x="870" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DetailsToUpdate_di" bpmnElement="Flow_DetailsToUpdate">
+        <di:waypoint x="970" y="480" />
+        <di:waypoint x="995" y="480" />
+        <di:waypoint x="995" y="210" />
+        <di:waypoint x="1020" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToSubmit_di" bpmnElement="Flow_ToSubmit">
+        <di:waypoint x="1120" y="210" />
+        <di:waypoint x="1170" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToValidate_di" bpmnElement="Flow_ToValidate">
+        <di:waypoint x="1270" y="210" />
+        <di:waypoint x="1295" y="210" />
+        <di:waypoint x="1295" y="480" />
+        <di:waypoint x="1320" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToDetailsValid_di" bpmnElement="Flow_ToDetailsValid">
+        <di:waypoint x="1420" y="480" />
+        <di:waypoint x="1470" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Valid_di" bpmnElement="Flow_Valid">
+        <di:waypoint x="1520" y="480" />
+        <di:waypoint x="1590" y="480" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1525" y="485" width="60" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Invalid_di" bpmnElement="Flow_Invalid">
+        <di:waypoint x="1495" y="505" />
+        <di:waypoint x="1495" y="570" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1502" y="530" width="68" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToCorrect_di" bpmnElement="Flow_ToCorrect">
+        <di:waypoint x="1445" y="610" />
+        <di:waypoint x="1220" y="610" />
+        <di:waypoint x="1220" y="365" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CorrectedToSubmit_di" bpmnElement="Flow_CorrectedToSubmit">
+        <di:waypoint x="1220" y="285" />
+        <di:waypoint x="1220" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToEnd_di" bpmnElement="Flow_ToEnd">
+        <di:waypoint x="1690" y="480" />
+        <di:waypoint x="1740" y="480" />
+        <di:waypoint x="1740" y="228" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

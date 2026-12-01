@@ -1,8 +1,26 @@
 """Load a producer's published listings for the F2 product selector."""
 
+import json
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
 import psycopg
 
-from shared.camunda import post
+
+def post(base_url, path, payload):
+    request = Request(
+        f"{base_url.rstrip('/')}/{path}",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=30) as response:
+            body = response.read()
+        return json.loads(body) if body else None
+    except HTTPError as error:
+        detail = error.read().decode(errors="replace")
+        raise RuntimeError(f"Camunda {path} returned HTTP {error.code}: {detail}") from error
 
 
 def fetch_product_names(job, base_url):
