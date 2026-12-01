@@ -1,4 +1,4 @@
-"""Save a validated F1 submission and notify the waiting producer."""
+"""Save a validated F1 submission and complete publication."""
 
 from datetime import date
 from decimal import Decimal
@@ -84,5 +84,6 @@ def publish_listing(job, base_url):
     }
     if job.get("tenantId"):
         message["tenantId"] = job["tenantId"]
-    post(base_url, "messages/publication", message)
+    if (job.get("customHeaders") or {}).get("singlePool") != "true":
+        post(base_url, "messages/publication", message)
     post(base_url, f"jobs/{job['jobKey']}/completion", {"variables": result})

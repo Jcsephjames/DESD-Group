@@ -51,6 +51,22 @@ changed files explicitly:
 docker compose run --rm camunda-deploy
 ```
 
+## F1 pool and lanes
+
+F1 uses one executable process and one pool, with Producer and Marketplace lanes.
+Sequence flows carry the same process instance between the actor lanes. The
+submission, correction, publication and pending-notification workers use the
+`singlePool=true` task header to complete jobs with variables instead of publishing
+messages to a second process. Workers still support older deployed two-pool
+versions when this header is absent.
+
+The certification outage path still waits for the external
+`certification-service-restored` message, correlated by `submissionKey`, before
+retrying. This is an external recovery signal, not a message between lanes.
+Redeploy the BPMN and restart workers after updating; existing instances keep
+their deployed process version. The PNG in `docs/models/BPMN Graphs` is a historical
+export; open the executable F1 `.bpmn` file for the updated diagram.
+
 ## Run F1
 
 1. In Tasklist, open **Processes** and start **New Product Submission, Validation and Publication (f1)**.

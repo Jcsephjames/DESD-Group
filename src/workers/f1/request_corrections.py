@@ -1,4 +1,4 @@
-"""Notify the waiting producer process that its submission needs correction."""
+"""Prepare correction form variables; support legacy producer notifications."""
 from shared.camunda import post
 
 
@@ -23,6 +23,11 @@ def request_corrections(job, base_url, *, send=post):
         originalSubmissionKey=key,
         validationErrorSummary=summary or 'Please correct the certification details or remove the organic claim.',
     )
+
+    # The next sequence flow opens the correction form in this same instance.
+    if (job.get('customHeaders') or {}).get('singlePool') == 'true':
+        send(base_url, f"jobs/{job['jobKey']}/completion", {'variables': values})
+        return
 
     # Publish the correction request event.
     

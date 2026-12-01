@@ -85,8 +85,9 @@ def notify_verification_unavailable(job, base_url):
     }
     if job.get("tenantId"):
         message["tenantId"] = job["tenantId"]
-    post(base_url, "messages/publication", message)
-    post(base_url, f"jobs/{job['jobKey']}/completion", {})
+    if (job.get("customHeaders") or {}).get("singlePool") != "true":
+        post(base_url, "messages/publication", message)
+    post(base_url, f"jobs/{job['jobKey']}/completion", {"variables": message["variables"]})
 
 
 def main():

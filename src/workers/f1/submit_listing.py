@@ -1,4 +1,4 @@
-"""Receive submit-listing jobs and publish product-submitted messages to Camunda."""
+"""Complete listing submission jobs; support legacy message-based processes."""
 
 import argparse
 import json
@@ -54,6 +54,12 @@ def submit_listing(job, base_url, *, send=post):
     submission_key = job_variables.get("submissionKey")
     if not isinstance(submission_key, str) or not submission_key.strip():
         raise ValueError("The form must supply a non-empty submissionKey string.")
+
+    # In the single-pool model, sequence flow continues in this same instance.
+    if custom_headers.get("singlePool") == "true":
+        send(base_url, f"jobs/{job['jobKey']}/completion",
+             _completion_payload(submission_key))
+        return
 
     # Build the message that will be sent to the marketplace process.
     # New products publish product-submitted, while corrected products publish product-resubmitted.
