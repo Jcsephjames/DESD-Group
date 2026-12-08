@@ -12,6 +12,7 @@ import time
 # We must import all handlers that are going to be used in the Camunda
 from shared.camunda import post
 from f1.submit_listing import submit_listing
+from f2.submit_stock_update import submit_stock_update
 from f2.fetch_product_names import fetch_product_names
 from f2.update_product_stock import update_product_stock
 from f2.fetch_requested_details import fetch_product_details
@@ -43,6 +44,7 @@ HANDLERS = {
     'mark-pending': mark_pending,
     'notify-verification-unavailable': notify_verification_unavailable,
     'publish-product': publish_listing,
+    'submit-stock-update' : submit_stock_update,
 }
 
 
