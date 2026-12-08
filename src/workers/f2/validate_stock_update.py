@@ -1,19 +1,18 @@
-"""Validate changes to a published product's stock and availability dates."""
+"""Validate submitted stock and availability changes for an F2 update."""
 
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 import json
 from urllib.request import Request, urlopen
 
-import psycopg
 
-FIELDS = ("name", "quantity", "availability_start", "availability_end")
-
-
+# Convert supported date formats to YYYY-MM-DD
 def normalize_date(value):
     if isinstance(value, date):
         return value.isoformat()
     if not isinstance(value, str):
         return None
+
     for date_format in ("%Y-%m-%d", "%d/%m/%Y"):
         try:
             return datetime.strptime(value.strip(), date_format).date().isoformat()
@@ -22,68 +21,78 @@ def normalize_date(value):
     return None
 
 
-def validate_stock_update(job, base_url):
-    v = job["variables"]
+# Convert the quantity to a valid whole number.
+def normalize_quantity(value):
+    if isinstance(value, bool) or not isinstance(value, (str, int, float, Decimal)):
+        return None
+    try:
+        number = Decimal(str(value).strip())
+        if number.is_finite() and number == number.to_integral_value():
+            return int(number)
+    except (InvalidOperation, ValueError):
+        pass
+    return None
 
-    with psycopg.connect() as connection, connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT name, quantity, availability_start, availability_end FROM products "
-            "WHERE id = %s AND producer_id = %s AND publication_status = 'published'",
-            (int(v["productId"]), v["producerId"]),
-        )
-        row = cursor.fetchone()
-    if row is None:
-        raise ValueError("No published product matches that producer and product ID.")
-    current = {
-        field: value.isoformat() if isinstance(value, date) else value
-        for field, value in zip(FIELDS, row)
-    }
+
+def validate_stock_update(job, base_url, *, send=None):
+    variables = job["variables"]
+
+    quantity = normalize_quantity(variables.get("quantity"))
+    availability_start = normalize_date(variables.get("availabilityStartDate"))
+    availability_end = normalize_date(variables.get("availabilityEndDate"))
+
+    # the changed product values 
     product = {
-        "name": current["name"],
-        "quantity": v.get("quantity", current["quantity"]),
-        "availability_start": normalize_date(
-            v.get("availabilityStartDate", current["availability_start"])),
-        "availability_end": normalize_date(
-            v.get("availabilityEndDate", current["availability_end"])),
+        "quantity": quantity,
+        "availability_start": availability_start,
+        "availability_end": availability_end,
     }
 
+    # validate 
     errors = {}
-    quantity = product["quantity"]
-    if type(quantity) is not int or not 0 <= quantity <= 2147483647:
-        errors["quantity"] = "Enter a whole-number stock quantity between 0 and 2147483647."
-    if product["availability_start"] is None:
+    if quantity is None:
+        errors["quantity"] = "Quantity must be a whole number."
+    elif not 0 <= quantity <= 2147483647:
+        errors["quantity"] = "Quantity must be between 0 and 2147483647."
+
+    if availability_start is None:
         errors["availability_start"] = "Enter a valid availability start date."
-    if product["availability_end"] is None:
+    if availability_end is None:
         errors["availability_end"] = "Enter a valid availability end date."
-    if (product["availability_start"] is not None
-            and product["availability_end"] is not None
-            and product["availability_start"] > product["availability_end"]):
+    if (availability_start is not None
+            and availability_end is not None
+            and availability_start > availability_end):
         errors["availability_end"] = "Availability end must be on or after its start."
 
+    # Prepare the result to send back, including a summary of any validation errors.
     result = {
         "detailsValid": not errors,
         "validationErrors": errors,
         "standardisedProduct": product if not errors else None,
     }
-    post(base_url, f"jobs/{job['jobKey']}/completion", {"variables": {
+    payload = {"variables": {
         **result,
-        "currentProduct": product,
-        "productName": product["name"],
-        "quantity": product["quantity"],
-        "availabilityStartDate": product["availability_start"],
-        "availabilityEndDate": product["availability_end"],
+        "productName": variables.get("productName", ""),
+        "quantity": quantity,
+        "availabilityStartDate": availability_start,
+        "availabilityEndDate": availability_end,
         "validationErrorSummary": "\n".join(
-            f"- {field.replace('_', ' ')}: {msg}" for field, msg in errors.items()),
-    }})
+            f"- {field.replace('_', ' ')}: {message}" for field, message in errors.items()),
+    }}
+
+    if send:
+        send(base_url, f"jobs/{job['jobKey']}/completion", payload)
+    else:
+        _complete_stock_validation(base_url, job["jobKey"], payload)
 
 
-def post(base_url, path, payload):
+# Send the results to complete this job.
+def _complete_stock_validation(base_url, job_key, payload):
     request = Request(
-        f"{base_url.rstrip('/')}/{path}",
+        f"{base_url.rstrip('/')}/jobs/{job_key}/completion",
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", "Accept": "application/json"},
         method="POST",
     )
     with urlopen(request, timeout=30) as response:
-        body = response.read()
-    return json.loads(body) if body else None
+        response.read()
