@@ -14,6 +14,8 @@ from shared.camunda import post
 from f1.submit_listing import submit_listing
 from f2.fetch_product_names import fetch_product_names
 from f2.update_product_stock import update_product_stock
+from f2.fetch_requested_details import fetch_product_details
+from f2.validate_stock_update import validate_stock_update
 from f1.validate_listing import validate_listing
 from f1.request_corrections import request_corrections
 from f1.publish_product import publish_listing
@@ -28,6 +30,8 @@ LOGGER = logging.getLogger(__name__)
 HANDLERS = {
     'fetch-product-names': fetch_product_names,
     'update-product-stock': update_product_stock,
+    'fetch-product-details': fetch_product_details,
+    'validate-stock-update': validate_stock_update,
     'submit-listing': submit_listing,
     'validate-product': validate_listing,
     'request-corrections': request_corrections,
