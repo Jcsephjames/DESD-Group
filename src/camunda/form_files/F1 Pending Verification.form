@@ -1,0 +1,14 @@
+{
+  "id": "f1-verification-pending",
+  "type": "default",
+  "schemaVersion": 19,
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "components": [
+    {
+      "id": "PendingNoticeText",
+      "type": "text",
+      "text": "### Organic certification check pending\n\nThe certification service is temporarily unavailable. Your listing stays unpublished while we retry the check automatically every 30 seconds. You can dismiss this notice without affecting the check."
+    }
+  ]
+}

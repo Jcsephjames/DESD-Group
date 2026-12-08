@@ -32,6 +32,7 @@ HANDLERS = {
     'validate-product': validate_listing,
     'request-corrections': request_corrections,
     'verify-certificate': verify_certificate,
+    'retry-verification': verify_certificate,
     'mark-pending': mark_pending,
     'notify-verification-unavailable': notify_verification_unavailable,
     'publish-product': publish_listing,

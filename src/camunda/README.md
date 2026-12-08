@@ -60,18 +60,26 @@ submission, correction, publication and pending-notification workers use the
 messages to a second process. Workers still support older deployed two-pool
 versions when this header is absent.
 
-The certification outage path still waits for the external
-`certification-service-restored` message, correlated by `submissionKey`, before
-retrying. This is an external recovery signal, not a message between lanes.
+During a certification outage, F1 opens **View Pending Verification** in Tasklist
+and schedules a certificate check after 30 seconds. The notice can be dismissed
+without affecting the retry. Once the service returns a result, Camunda closes
+any open notice and either continues to publication or requests a correction.
 Redeploy the BPMN and restart workers after updating; existing instances keep
 their deployed process version. The PNG in `docs/models/BPMN Graphs` is a historical
 export; open the executable F1 `.bpmn` file for the updated diagram.
 
 ## Run F1
 
-1. In Tasklist, open **Processes** and start **New Product Submission, Validation and Publication (f1)**.
+1. In Tasklist, open **Processes** and start **New Product Submission, Validation
+   and Publication (F1)**, process ID `F1_ProductSubmission`.
 2. Fill in **Enter Product Details** with a [demo producer ID](../database/README.md#demo-producer-for-f1) and a new submission key.
 3. If **Correct Product Details** comes up, fix the fields it flags and resubmit with the same key.
+4. Open **View Publication Confirmation** in Tasklist to see the published listing
+   name and product ID. Complete the task to acknowledge the result and finish F1.
+
+Camunda retains older deployments across restarts. The previous F1 ID
+`Process_0lwtx1n` and the old two-pool Marketplace process `Process_15885vn`
+are excluded from the deployment manifest. Use the new ID for fresh F1 runs.
 
 ## Run F2 stock lookup
 

@@ -54,6 +54,18 @@ def verify_certificate(job, base_url):
         })
         return
 
+    # Each outage has its own key, so a buffered result cannot close a later notice.
+    if (job.get("customHeaders") or {}).get("closePendingNotice") == "true":
+        message = {
+            "name": "f1-pending-verification-resolved",
+            "correlationKey": job["variables"]["verificationNoticeKey"],
+            "messageId": f"verification-resolved-{query_id}",
+            "timeToLive": 60000,
+        }
+        if job.get("tenantId"):
+            message["tenantId"] = job["tenantId"]
+        post(base_url, "messages/publication", message)
+
     valid = result["valid"]
     errors = {} if valid else {"certificate_id": result["reason"]}
     post(base_url, f"{job_path}/completion", {"variables": {
@@ -68,6 +80,7 @@ def mark_pending(job, base_url):
     post(base_url, f"jobs/{job['jobKey']}/completion", {"variables": {
         "certificateValid": False,
         "certificationStatus": "unavailable",
+        "verificationNoticeKey": str(job["jobKey"]),
         "verificationPending": True,
     }})
 

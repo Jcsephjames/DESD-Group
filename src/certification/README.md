@@ -1,13 +1,10 @@
 # Test F1 certificate checks
 
-For our demo, use `BIO-123` to pass or `ABC-123` to trigger a correction.
-To test an outage, run `docker compose stop certification` before submitting an
-organic product. Once it reaches pending verification, run
-`docker compose start certification` and send the message below with the
-original submission key.
+For the demo, use `BIO-123` to pass or `ABC-123` to trigger a correction.
 
-```sh
-curl -fsS http://localhost:8088/v2/messages/publication \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"certification-service-restored","correlationKey":"YOUR_SUBMISSION_KEY","timeToLive":60000}'
-```
+1. Run `docker compose stop certification`.
+2. Submit an organic product with `BIO-123` in Tasklist. Leave **View Pending
+   Verification** open and confirm the listing stays unpublished.
+3. Run `docker compose start certification`.
+4. On the next scheduled retry, check that the notice disappears and exactly one
+   listing is published. Camunda schedules a new 30-second wait after each outage.

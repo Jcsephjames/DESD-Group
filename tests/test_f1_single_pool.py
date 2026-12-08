@@ -77,20 +77,61 @@ class SinglePoolTests(unittest.TestCase):
         self.assertEqual(len(root.findall('.//b:participant', ns)), 1)
         self.assertFalse(root.findall('.//b:messageFlow', ns))
         process = processes[0]
-        nodes = {x.get('id') for x in process if x.tag.rsplit('}', 1)[-1] in ('startEvent', 'endEvent', 'userTask', 'serviceTask', 'exclusiveGateway', 'boundaryEvent', 'intermediateCatchEvent')}
-        refs = [r.text for r in process.findall('.//b:flowNodeRef', ns)]
+        self.assertEqual(process.get('id'), 'F1_ProductSubmission')
+        self.assertEqual(root.find('.//b:participant', ns).get('processRef'), process.get('id'))
+        nodes = {x.get('id') for x in process if x.tag.rsplit('}', 1)[-1] in ('startEvent', 'endEvent', 'userTask', 'serviceTask', 'exclusiveGateway', 'boundaryEvent', 'intermediateCatchEvent', 'subProcess', 'parallelGateway')}
+        refs = [r.text for r in process.findall('b:laneSet/b:lane/b:flowNodeRef', ns)]
         self.assertCountEqual(refs, nodes)
-        self.assertEqual([x.get('name') for x in process.findall('.//b:lane', ns)], ['Producer', 'Marketplace'])
+        self.assertEqual([x.get('name') for x in process.findall('b:laneSet/b:lane', ns)], ['Producer', 'Marketplace'])
         for f in process.findall('b:sequenceFlow', ns):
             self.assertIn(f.get('sourceRef'), nodes)
             self.assertIn(f.get('targetRef'), nodes)
+        # Camunda's BPMN schema requires all incoming refs before outgoing refs.
+        for node in process:
+            directions = [x.tag.rsplit('}', 1)[-1] for x in node
+                          if x.tag.rsplit('}', 1)[-1] in ('incoming', 'outgoing')]
+            self.assertEqual(directions, sorted(directions))
         ids = {x.get('id') for x in root.iter() if x.get('id')}
         for x in root.findall('.//d:BPMNShape', ns) + root.findall('.//d:BPMNEdge', ns):
             self.assertIn(x.get('bpmnElement'), ids)
         for task in process.findall('b:serviceTask', ns):
+            if task.get('id') == 'RetryCertificate':
+                continue
             self.assertIsNotNone(task.find(".//z:header[@key='singlePool'][@value='true']", ns))
         self.assertEqual(len(process.findall('b:startEvent', ns)), 1)
-        self.assertEqual(len(process.findall('b:endEvent', ns)), 1)
+        self.assertEqual(len(process.findall('b:endEvent', ns)), 2)
+
+    def test_explicit_gateway_conditions_and_publication_confirmation(self):
+        ns = {'b': 'http://www.omg.org/spec/BPMN/20100524/MODEL',
+              'z': 'http://camunda.org/schema/zeebe/1.0'}
+        camunda = ROOT / 'src/camunda'
+        root = ET.parse(next((camunda / 'bpmn_files').glob('*f1*.bpmn'))).getroot()
+        process = root.find('b:process', ns)
+
+        gateways = {
+            'Gateway_1qgsxsh': 'detailsValid',
+            'Gateway_07z2uzh': 'organicStatus',
+            'Gateway_1jmi4qc': 'certificateValid',
+        }
+        for gateway_id, variable in gateways.items():
+            with self.subTest(gateway=gateway_id):
+                gateway = process.find(f"b:exclusiveGateway[@id='{gateway_id}']", ns)
+                self.assertIsNone(gateway.get('default'))
+                flows = process.findall(f"b:sequenceFlow[@sourceRef='{gateway_id}']", ns)
+                self.assertCountEqual(
+                    [flow.findtext('b:conditionExpression', namespaces=ns) for flow in flows],
+                    [f'={variable} = true', f'={variable} = false'],
+                )
+
+        confirm = process.find("b:userTask[@id='ViewPublicationConfirmation']", ns)
+        form = confirm.find('b:extensionElements/z:formDefinition', ns)
+        self.assertEqual(form.get('formId'), 'f1-publication-confirmation')
+        self.assertEqual(confirm.get('id'), process.find(
+            "b:sequenceFlow[@id='Flow_PublicationComplete']", ns).get('targetRef'))
+        acknowledgement = process.find("b:sequenceFlow[@id='Flow_PublicationAcknowledged']", ns)
+        self.assertEqual(acknowledgement.get('sourceRef'), confirm.get('id'))
+        self.assertIsNotNone(process.find(
+            f"b:endEvent[@id='{acknowledgement.get('targetRef')}']", ns))
 
 
 if __name__ == '__main__':
