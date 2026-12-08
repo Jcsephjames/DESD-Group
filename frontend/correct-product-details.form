@@ -1,0 +1,276 @@
+{
+  "type": "default",
+  "id": "correct-product-details",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.7.0",
+  "schemaVersion": 18,
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "2026-11-03"
+  },
+  "components": [
+    {
+      "id": "Text_correctionHeading",
+      "type": "text",
+      "layout": {
+        "row": "Row_heading",
+        "columns": 16
+      },
+      "text": "## Correct product details\n\nUpdate your listing below, then resubmit it for validation."
+    },
+    {
+      "id": "Expression_correctionIssues",
+      "type": "expression",
+      "key": "correctionIssues",
+      "computeOn": "change",
+      "expression": "={\n  blank: function(value) value = null or matches(value, \"^\\\\s*$\"),\n  cleanId: function(value) replace(value, \"^\\\\s+|\\\\s+$\", \"\"),\n  unitPrice: number(string(price)),\n  units: number(string(quantity)),\n  startDay: date(availableFrom),\n  endDay: date(availableTo),\n  harvestDay: date(harvestDate),\n  bestDay: date(bestBefore),\n  messages: [\n    if blank(name) then \"Enter the product name.\" else null,\n    if not(list contains([\"vegetables\", \"fruit\", \"dairy products\", \"bakery goods\", \"preserves\", \"seasonal specialities\", \"other\"], category)) then \"Choose a category from the list.\" else null,\n    if blank(farmOrigin) then \"Enter the farm the product comes from.\" else null,\n    if blank(description) then \"Add a brief description of the product.\" else null,\n    if unitPrice = null or unitPrice < 0.01 or decimal(unitPrice, 2) != unitPrice then \"Enter a price of at least £0.01, with up to two decimal places.\" else null,\n    if units = null or units < 0 or floor(units) != units then \"Enter a whole number of units, zero or more.\" else null,\n    if startDay = null then \"Choose a valid availability start date.\" else null,\n    if endDay = null then \"Choose a valid availability end date.\" else null,\n    if startDay != null and endDay != null and endDay < startDay then \"Availability ends before it starts. Set the end date to the start date or later.\" else null,\n    if not(blank(harvestDate)) and harvestDay = null then \"Choose a valid harvest date or clear the field.\" else null,\n    if not(blank(bestBefore)) and bestDay = null then \"Choose a valid best-before date or clear the field.\" else null,\n    if harvestDay != null and bestDay != null and bestDay < harvestDay then \"The best-before date is earlier than harvest. Set it to the harvest date or later.\" else null,\n    if organic = true and blank(certificateId) then \"Enter the organic certificate ID or clear the organic claim.\" else null,\n    if organic = true and not(blank(certificateId)) and not(blank(rejectedCertificateId)) and cleanId(certificateId) = cleanId(rejectedCertificateId) then \"The verifier rejected this certificate ID. Enter the correct ID or clear the organic claim.\" else null\n  ][item != null]\n}.messages",
+      "layout": {
+        "row": "Row_checks",
+        "columns": 16
+      }
+    },
+    {
+      "id": "Html_correctionSummary",
+      "type": "html",
+      "layout": {
+        "row": "Row_summary",
+        "columns": 16
+      },
+      "content": "<div role=\"status\" aria-live=\"polite\">\n{{#if count(correctionIssues) > 0}}\n<section aria-label=\"Details to correct\" style=\"border:1px solid #e6b8ae;border-left:4px solid #a23b27;border-radius:4px;background:#fff6f3;color:#54271d;padding:12px 16px\">\n  <strong>Details to correct</strong>\n  <ul style=\"margin:6px 0 0;padding-left:22px\">\n    {{#loop correctionIssues}}<li>{{this}}</li>{{/loop}}\n  </ul>\n</section>\n{{/if}}\n{{#if correctionIssues != null and count(correctionIssues) = 0}}\n<p style=\"margin:0;padding:8px 0;color:#28523c\"><strong>Ready to resubmit.</strong> The marketplace will check your changes.</p>\n{{/if}}\n</div>\n{{#if count(previousValidationNotes) > 0}}\n<details style=\"margin-top:8px\"><summary>Notes from the last submission</summary>\n  <ul>{{#loop previousValidationNotes}}<li>{{this}}</li>{{/loop}}</ul>\n</details>\n{{/if}}"
+    },
+    {
+      "id": "Field_name",
+      "key": "name",
+      "type": "textfield",
+      "label": "Product name",
+      "layout": {
+        "row": "Row_1",
+        "columns": 8
+      },
+      "validate": {
+        "required": true,
+        "minLength": 1
+      }
+    },
+    {
+      "id": "Field_category",
+      "key": "category",
+      "type": "select",
+      "label": "Category",
+      "layout": {
+        "row": "Row_1",
+        "columns": 8
+      },
+      "validate": {
+        "required": true
+      },
+      "values": [
+        {
+          "label": "Vegetables",
+          "value": "vegetables"
+        },
+        {
+          "label": "Fruit",
+          "value": "fruit"
+        },
+        {
+          "label": "Dairy products",
+          "value": "dairy products"
+        },
+        {
+          "label": "Bakery goods",
+          "value": "bakery goods"
+        },
+        {
+          "label": "Preserves",
+          "value": "preserves"
+        },
+        {
+          "label": "Seasonal specialities",
+          "value": "seasonal specialities"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ]
+    },
+    {
+      "id": "Field_farmOrigin",
+      "key": "farmOrigin",
+      "type": "textfield",
+      "label": "Farm origin",
+      "layout": {
+        "row": "Row_2",
+        "columns": 16
+      },
+      "validate": {
+        "required": true,
+        "minLength": 1
+      }
+    },
+    {
+      "id": "Field_description",
+      "key": "description",
+      "type": "textarea",
+      "label": "Brief description",
+      "layout": {
+        "row": "Row_3",
+        "columns": 16
+      },
+      "validate": {
+        "required": true,
+        "minLength": 1
+      }
+    },
+    {
+      "id": "Field_price",
+      "key": "price",
+      "type": "number",
+      "label": "Price per unit (£)",
+      "layout": {
+        "row": "Row_4",
+        "columns": 8
+      },
+      "validate": {
+        "required": true,
+        "min": 0.01
+      },
+      "decimalDigits": 2,
+      "increment": "0.01"
+    },
+    {
+      "id": "Field_quantity",
+      "key": "quantity",
+      "type": "number",
+      "label": "Quantity (units)",
+      "layout": {
+        "row": "Row_4",
+        "columns": 8
+      },
+      "validate": {
+        "required": true,
+        "min": 0
+      },
+      "decimalDigits": 0,
+      "increment": "1"
+    },
+    {
+      "id": "Field_availableFrom",
+      "key": "availableFrom",
+      "type": "datetime",
+      "label": "Availability start date",
+      "layout": {
+        "row": "Row_5",
+        "columns": 8
+      },
+      "validate": {
+        "required": true
+      },
+      "subtype": "date",
+      "dateLabel": "Availability start date"
+    },
+    {
+      "id": "Field_availableTo",
+      "key": "availableTo",
+      "type": "datetime",
+      "label": "Availability end date",
+      "layout": {
+        "row": "Row_5",
+        "columns": 8
+      },
+      "validate": {
+        "required": true
+      },
+      "subtype": "date",
+      "dateLabel": "Availability end date"
+    },
+    {
+      "id": "Field_harvestDate",
+      "key": "harvestDate",
+      "type": "datetime",
+      "label": "Harvest date",
+      "layout": {
+        "row": "Row_6",
+        "columns": 8
+      },
+      "subtype": "date",
+      "dateLabel": "Harvest date"
+    },
+    {
+      "id": "Field_bestBefore",
+      "key": "bestBefore",
+      "type": "datetime",
+      "label": "Best-before date",
+      "layout": {
+        "row": "Row_6",
+        "columns": 8
+      },
+      "subtype": "date",
+      "dateLabel": "Best-before date"
+    },
+    {
+      "id": "Field_organic",
+      "key": "organic",
+      "type": "checkbox",
+      "label": "Claim organic certification",
+      "layout": {
+        "row": "Row_7",
+        "columns": 16
+      },
+      "defaultValue": false
+    },
+    {
+      "id": "Field_certificateId",
+      "key": "certificateId",
+      "type": "textfield",
+      "label": "Organic certificate ID",
+      "layout": {
+        "row": "Row_8",
+        "columns": 16
+      },
+      "validate": {
+        "required": true,
+        "minLength": 1
+      },
+      "conditional": {
+        "hide": "=organic != true"
+      }
+    },
+    {
+      "id": "Field_allergens",
+      "key": "allergens",
+      "type": "textarea",
+      "label": "Allergens",
+      "layout": {
+        "row": "Row_9",
+        "columns": 16
+      },
+      "description": "Leave blank if unknown.",
+      "defaultValue": ""
+    },
+    {
+      "id": "Html_existingFiles",
+      "type": "html",
+      "layout": {
+        "row": "Row_existingFiles",
+        "columns": 16
+      },
+      "conditional": {
+        "hide": "=attachments = null or count(attachments) = 0"
+      },
+      "content": "<strong>Files already on this listing</strong>\n<ul>{{#loop attachments}}<li>{{if this.metadata.fileName != null then this.metadata.fileName else if this.name != null then this.name else \"Supporting file\"}}</li>{{/loop}}</ul>"
+    },
+    {
+      "id": "Field_correctionUploads",
+      "key": "correctionUploads",
+      "type": "filepicker",
+      "label": "Add supporting files (optional)",
+      "layout": {
+        "row": "Row_10",
+        "columns": 16
+      },
+      "multiple": true
+    }
+  ]
+}

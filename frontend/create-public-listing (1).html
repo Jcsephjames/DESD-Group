@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create a public listing</title>
+  <!-- AI assistance: ChatGPT/Codex wrote this form and its JSON export. -->
+  <style>
+    * { box-sizing: border-box; }
+    body { max-width: 640px; margin: 32px auto; padding: 0 16px; font: 16px/1.45 system-ui, sans-serif; color: #25382c; }
+    h1 { margin: 0; }
+    p { margin: 6px 0 18px; }
+    fieldset { margin: 0 0 18px; padding: 16px; border: 1px solid #c5cec6; border-radius: 6px; }
+    legend { padding: 0 6px; font-weight: 650; }
+    label { display: block; margin-bottom: 12px; }
+    input:not([type=checkbox]), select, textarea { display: block; width: 100%; margin-top: 3px; padding: 7px; font: inherit; }
+    textarea { resize: vertical; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button { padding: 9px 16px; border: 0; border-radius: 5px; background: #26563b; color: white; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .65; }
+    [hidden] { display: none; }
+    @media (max-width: 480px) { .pair { grid-template-columns: 1fr; gap: 0; } }
+  </style>
+</head>
+<body>
+  <h1>Create a public listing</h1>
+  <p>Bristol Regional Food Network · Required fields are marked *.</p>
+
+  <form id="listing">
+    <fieldset>
+      <legend>Product details</legend>
+      <label>Product name * <input name="name" required></label>
+      <label>Category *
+        <select name="category" required>
+          <option value="">Choose a category</option>
+          <option value="vegetables">Vegetables</option>
+          <option value="fruit">Fruit</option>
+          <option value="dairy products">Dairy products</option>
+          <option value="bakery goods">Bakery goods</option>
+          <option value="preserves">Preserves</option>
+          <option value="seasonal specialities">Seasonal specialities</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <label>Farm origin * <input name="farmOrigin" required></label>
+      <label>Brief description * <textarea name="description" rows="2" required></textarea></label>
+      <div class="pair">
+        <label>Price per unit (£) * <input name="price" inputmode="decimal" required placeholder="3.50"></label>
+        <label>Quantity (units) * <input name="quantity" type="number" min="0" step="1" required></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Availability</legend>
+      <div class="pair">
+        <label>Start date * <input name="availableFrom" type="date" max="9999-12-31" required></label>
+        <label>End date * <input name="availableTo" type="date" max="9999-12-31" required></label>
+        <label>Harvest date <input name="harvestDate" type="date" max="9999-12-31"></label>
+        <label>Best-before date <input name="bestBefore" type="date" max="9999-12-31"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Labelling</legend>
+      <label><input name="organic" type="checkbox"> Claim organic certification</label>
+      <label id="certificateRow" hidden>Organic certificate ID * <input name="certificateId" disabled></label>
+      <label>Allergens <textarea name="allergens" rows="2" placeholder="Leave blank if unknown"></textarea></label>
+      <label>Supporting files (optional, 5 MB total) <input id="files" type="file" multiple></label>
+    </fieldset>
+    <button type="submit" disabled>Download listing JSON</button>
+    <output id="status" aria-live="polite"></output>
+    <noscript>Enable JavaScript to download the JSON file.</noscript>
+  </form>
+
+  <script>
+    const form = document.querySelector("#listing");
+    const fields = form.elements;
+    const filesInput = document.querySelector("#files");
+    const saveButton = form.querySelector("button");
+    const status = document.querySelector("#status");
+
+    function checkFields() {
+      const organic = fields.organic.checked;
+      document.querySelector("#certificateRow").hidden = !organic;
+      fields.certificateId.disabled = !organic;
+      fields.certificateId.required = organic;
+      fields.availableTo.min = fields.availableFrom.value;
+      fields.bestBefore.min = fields.harvestDate.value;
+
+      for (const field of form.querySelectorAll("input[required], textarea[required]")) {
+        field.setCustomValidity(field.value && !field.value.trim() ? "Enter a value." : "");
+      }
+      const price = fields.price.value.trim();
+      const validPrice = /^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(price) && /[1-9]/.test(price);
+      fields.price.setCustomValidity(fields.price.value && !validPrice ? "Enter a positive price with up to two decimal places." : "");
+      const quantity = fields.quantity.valueAsNumber;
+      fields.quantity.setCustomValidity(fields.quantity.value && !Number.isSafeInteger(quantity) ? "Enter a whole number of units." : "");
+      const bytes = Array.from(filesInput.files).reduce((total, file) => total + file.size, 0);
+      filesInput.setCustomValidity(bytes > 5_000_000 ? "Select files totalling 5 MB or less." : "");
+    }
+
+    function readFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({
+          name: file.name, mediaType: file.type || "application/octet-stream",
+          sizeBytes: file.size, encoding: "base64", content: reader.result.split(",")[1]
+        });
+        reader.onerror = reader.onabort = () => reject(new Error("Could not read " + file.name));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    form.addEventListener("input", () => { status.textContent = ""; checkFields(); });
+    form.addEventListener("change", checkFields);
+    // Browser validation handles required fields, whole units and date limits.
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      checkFields();
+      if (saveButton.disabled || !form.reportValidity()) return;
+
+      const data = Object.fromEntries(new FormData(form));
+      for (const key of Object.keys(data)) data[key] = data[key].trim();
+      const [pounds, pence = ""] = data.price.split(".");
+      data.price = (pounds.replace(/^0+/, "") || "0") + "." + pence.padEnd(2, "0");
+      data.quantity = fields.quantity.valueAsNumber;
+      data.organic = fields.organic.checked;
+      data.certificateId = data.organic ? data.certificateId : "";
+
+      saveButton.disabled = true;
+      const sections = Array.from(form.querySelectorAll("fieldset"));
+      sections.forEach(section => section.disabled = true);
+      try {
+        const attachments = await Promise.all(Array.from(filesInput.files, readFile));
+        const json = JSON.stringify({ data, attachments }, null, 2);
+        const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+        const link = document.createElement("a");
+        link.href = url;
+        const slug = data.name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+        link.download = "listing-" + (slug || "product") + ".json";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        status.textContent = "Download started.";
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        sections.forEach(section => section.disabled = false);
+        saveButton.disabled = false;
+      }
+    });
+    checkFields();
+    saveButton.disabled = false;
+  </script>
+</body>
+</html>

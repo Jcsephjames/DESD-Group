@@ -1,0 +1,46 @@
+{
+  "type": "default",
+  "id": "producer-login",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.7.0",
+  "schemaVersion": 18,
+  "exporter": {
+    "name": "Cmunda Web Modeler",
+    "version": "2026-11-02"
+  },
+  "components": [
+    {
+      "id": "Field_emailOrPhone",
+      "type": "textfield",
+      "key": "emailOrPhone",
+      "label": "Email or phone number",
+      "description": "Use a test email address or a phone number. Spaces and hyphens are allowed in phone numbers.",
+      "layout": {
+        "row": "Row_identifier",
+        "columns": 16
+      },
+      "validate": {
+        "required": true,
+        "maxLength": 254,
+        "validationType": "custom",
+        "pattern": "^(?:[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+|\\+?[0-9](?:[ -]?[0-9]){6,14})$"
+      }
+    },
+    {
+      "id": "Field_demoPassword",
+      "type": "textfield",
+      "key": "demoPassword",
+      "label": "Password (demo only)",
+      "description": "Use a made-up value starting with demo-, such as demo-apples. This entry is visible and saved with the process.",
+      "layout": {
+        "row": "Row_demoPassword",
+        "columns": 16
+      },
+      "validate": {
+        "required": true,
+        "validationType": "custom",
+        "pattern": "^demo-\\S+$"
+      }
+    }
+  ]
+}

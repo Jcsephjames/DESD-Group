@@ -18,6 +18,8 @@ from f2.fetch_requested_details import fetch_product_details
 from f2.validate_stock_update import validate_stock_update
 from f1.validate_listing import validate_listing
 from f1.request_corrections import request_corrections
+from f2.request_corrections import JOB_TYPE as STOCK_CORRECTIONS_TYPE
+from f2.request_corrections import request_corrections as request_stock_corrections
 from f1.publish_product import publish_listing
 from f1.verification import mark_pending, notify_verification_unavailable, verify_certificate
 
@@ -35,6 +37,7 @@ HANDLERS = {
     'submit-listing': submit_listing,
     'validate-product': validate_listing,
     'request-corrections': request_corrections,
+    STOCK_CORRECTIONS_TYPE: request_stock_corrections,
     'verify-certificate': verify_certificate,
     'retry-verification': verify_certificate,
     'mark-pending': mark_pending,
@@ -54,10 +57,14 @@ def run(base_url):
         for job_type, handler in HANDLERS.items():
             try:
                 # Request one job at a time so its handler finishes before polling again.
-                response = post(base_url, 'jobs/activation', {
+                activation = {
                     'type': job_type, 'worker': 'marketplace-workers',
                     'timeout': 120000, 'maxJobsToActivate': 1, 'requestTimeout': -1,
-                })
+                }
+                if job_type == STOCK_CORRECTIONS_TYPE:
+                    activation['worker'] = 'request corrections'
+                    activation['fetchVariable'] = ['validationErrors', 'stockUpdateError']
+                response = post(base_url, 'jobs/activation', activation)
                 for job in response.get('jobs', []):
                     found = True
                     try:
