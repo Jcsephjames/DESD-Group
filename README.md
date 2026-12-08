@@ -1,41 +1,40 @@
-# DESD-Group
+# DESD Group
 
-Group Members - Faris Drury
-              - Billy Manzi
-              - Joseph Moore
-              - Leyla 
-            
+**Group members**
 
-Chosen Use Case - Producer Product Listing and Inventory Management
+- Faris Drury
+- Billy Manzi
+- Joseph Moore
+- Leyla Ahmed
 
-# Folder Layout 
-/docs/analysis/ = business and stankholder analysis and functional requirments 
-/docs/planning/ = backlogs and plans
-/docs/assessment/ = all assessment information
-/Models/ = BPMN Models and i* SD and SR models
-/Readme = overveiw of this task and groups work and how to run everything 
+**Task 1 use case** — Producer Product Listing and Inventory Management
 
-# Learning simulation
+## Requirements
 
-## Camunda and Tasklist
+- Docker with Compose v2, such as Docker Desktop, running locally. The workflow stack uses host ports `8088`, `26500` and `5432`.
+- Compose provides Camunda, Elasticsearch, PostgreSQL, the mock certification service and the Python 3.13 workers. The worker image installs `psycopg[binary]==3.3.6`, the project's only direct third-party Python dependency, from [the worker requirements file](src/workers/requirements.txt). The root [requirements.txt](requirements.txt) points to the same file for local development.
+- For the standalone learning simulation, use Python 3. It uses only the standard library. Running the Docker demo requires no host Python or database installation.
 
-See [Camunda setup](src/camunda/README.md) to start the lightweight Docker environment.
-Tasklist runs at http://localhost:8088/tasklist with the development login `demo` / `demo`.
-Processes and forms must be deployed before tasks appear.
+## Build & Run
 
-## PostgreSQL database mock-up
+From the repository root, build and start the workflow stack. Compose deploys the BPMN processes and forms once Camunda is healthy.
 
-PostgreSQL and the Python workers are configured in `docker-compose.yml`.
-See [database setup](src/database/README.md) and [workers setup](src/workers/README.md)
-for startup instructions. The workers image installs its own dependencies; a host
-`.venv` is not required to run the containers.
+```sh
+docker compose up -d --build camunda-deploy workers
+```
 
-## Run the learning simulation
+Open [Camunda Tasklist](http://localhost:8088/tasklist) and sign in with `demo` / `demo`. On a fresh database, [create a demo producer](src/database/README.md#demo-producer-for-f1) before starting F1. Use the same producer ID in F2 after publishing a product. See the [Camunda walkthrough](src/camunda/README.md#run-f1) for both workflows.
 
-Run `python3 simulation.py` from this folder. Choose a scenario and press Enter
-to follow each step. It uses no packages, Camunda installation, server, or database.
-It only demonstrates the flow; it does not connect to or replace Camunda.
+To run the standalone simulation, use `python3 simulation.py`. To stop the Docker stack, use `docker compose down`.
 
-The Docker implementation uses Camunda for process control, Forms for user input,
-and Python workers for automated tasks. The use-case sheet permits
-an external or simulated certificate verification service.
+## Project Layout
+
+- [`src/camunda/`](src/camunda/) — BPMN processes, forms and deployment configuration.
+- [`src/workers/`](src/workers/) — Python workers that handle automated Camunda tasks.
+- [`src/certification/`](src/certification/) — Mock organic certificate verification service.
+- [`src/database/`](src/database/) — PostgreSQL schema and setup instructions.
+- [`docs/analysis/`](docs/analysis/) — Business and stakeholder analysis, functional requirements and backlog.
+- [`docs/planning/`](docs/planning/) — Project planning files.
+- [`docs/assessment/`](docs/assessment/) — Assessment brief, case study and use cases.
+- [`docs/models/`](docs/models/) — Exported BPMN diagrams.
+- [`tests/`](tests/) — F1 regression tests.
