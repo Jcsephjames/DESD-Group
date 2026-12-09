@@ -47,7 +47,9 @@ Run the [regression tests](tests/) with `python -m unittest discover -s tests -v
 
 ## Individual contribution evidence
 
-See [GitHub Contributors](https://github.com/Jcsephjames/DESD-Group/graphs/contributors) for the repository's contributor activity. The examples below come from the [commit history](https://github.com/Jcsephjames/DESD-Group/commits/main/).
+See [GitHub Contributors](https://github.com/Jcsephjames/DESD-Group/graphs/contributors) for the repository's contributor activity.
+
+The examples below come from the [commit history](https://github.com/Jcsephjames/DESD-Group/commits/main/).
 
 - **Faris Drury** — [i* Strategic Rationale model](https://github.com/Jcsephjames/DESD-Group/commit/3b3cf40) and [F2 stock submission worker](https://github.com/Jcsephjames/DESD-Group/commit/a246b06).
 - **Billy Manzi** — [i* Strategic Dependency model](https://github.com/Jcsephjames/DESD-Group/commit/c04d01f) and [correction worker](https://github.com/Jcsephjames/DESD-Group/commit/fcc0474).
