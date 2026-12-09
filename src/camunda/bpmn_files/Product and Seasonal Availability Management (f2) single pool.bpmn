@@ -3,7 +3,7 @@
   <bpmn:collaboration id="Collaboration_F2SinglePool">
     <bpmn:participant id="Participant_F2" name="Product and Seasonal Availability Management (F2)" processRef="Process_F2SinglePool" />
   </bpmn:collaboration>
-  <bpmn:process id="Process_F2SinglePool" name="Product and Seasonal Availability Management (f2) - single pool" isExecutable="true">
+  <bpmn:process id="Process_F2SinglePool" name="Product and Seasonal Availability Management (F2)" isExecutable="true">
     <bpmn:laneSet id="LaneSet_F2">
       <bpmn:lane id="Lane_Producer" name="Producer">
         <bpmn:flowNodeRef>Start_UpdateWanted</bpmn:flowNodeRef>
@@ -41,6 +41,7 @@
     <bpmn:userTask id="Task_SelectProduct" name="Select Specific Product to Update from List">
       <bpmn:extensionElements>
         <zeebe:userTask />
+        <zeebe:formDefinition formId="f2-select-product" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_HasProducts</bpmn:incoming>
       <bpmn:outgoing>Flow_ToFetchDetails</bpmn:outgoing>
@@ -48,7 +49,7 @@
     <bpmn:userTask id="Task_UpdateInfo" name="Update Stock and Seasonal Product Information">
       <bpmn:extensionElements>
         <zeebe:userTask />
-        <zeebe:formDefinition formId="f2-stock-update" />
+        <zeebe:formDefinition formId="f2-stock-and-season" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_DetailsToUpdate</bpmn:incoming>
       <bpmn:outgoing>Flow_ToSubmit</bpmn:outgoing>
@@ -68,7 +69,7 @@
     <bpmn:userTask id="Task_Correct" name="Correct Stock / Seasonal Details">
       <bpmn:extensionElements>
         <zeebe:userTask />
-        <zeebe:formDefinition formId="f2-stock-update" />
+        <zeebe:formDefinition formId="f2-stock-and-season" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_ToCorrect</bpmn:incoming>
       <bpmn:outgoing>Flow_CorrectedToSubmit</bpmn:outgoing>

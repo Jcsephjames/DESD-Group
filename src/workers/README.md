@@ -26,10 +26,4 @@ The runner connects through CAMUNDA_REST_URL, normally http://camunda:8080/v2.
 PostgreSQL connection details are supplied through PGHOST, PGPORT, PGDATABASE,
 PGUSER and PGPASSWORD. Inside a container, localhost means that same container.
 
-For a standalone validation check:
-
-```sh
-docker compose exec workers python -m f1.validate_product mock.json
-```
-
 After a BPMN change, redeploy and start a fresh instance to test that version.

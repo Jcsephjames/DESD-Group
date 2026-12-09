@@ -35,8 +35,8 @@ The frontend keeps its separate port 8080.
 
 The `camunda-deploy` service waits for Camunda to be healthy, then uploads the BPMN
 files listed in `deployments.txt` and every `.form` file under `form_files` (or `bpmn_files`) in one
-atomic request. The deployment includes F1 and the initial F2 stock workflow. The strategic BPMN and
-the detailed F2 design diagram are kept as references.
+atomic request. The deployment includes the single-pool F1 and F2 workflows.
+The strategic BPMN is kept as a reference.
 
 Export Camunda forms from Web Modeler into `form_files`. Form IDs must match
 the references in BPMN. Deployment stops with an explanation if a referenced form
@@ -81,13 +81,16 @@ Camunda retains older deployments across restarts. The previous F1 ID
 `Process_0lwtx1n` and the old two-pool Marketplace process `Process_15885vn`
 are excluded from the deployment manifest. Use the new ID for fresh F1 runs.
 
-## Run F2 stock lookup
+## Run F2 stock and seasonal updates
 
-1. In Tasklist, open **Processes** and start **Update Product Stock (F2)**.
+1. In Tasklist, open **Processes** and start **Product and Seasonal Availability
+   Management (F2)**, process ID `Process_F2SinglePool`.
 2. Enter the producer ID used to publish a product in F1. If there are no published
-   listings for that ID, the process returns to the producer ID form.
-3. Select a product from the resulting dropdown and enter a new quantity. The
-   lookup includes published listings across all stock levels and seasons.
+   listings for that ID, the process ends at **No products**.
+3. Select a product from the dropdown. The lookup includes published listings
+   across all stock levels and seasons.
+4. Edit the prefilled quantity and availability dates. If the end date precedes
+   the start date, correct the dates in the follow-up task and resubmit.
 
 The producer ID is a demo input. A production workflow would obtain it from the
 signed-in producer's identity.

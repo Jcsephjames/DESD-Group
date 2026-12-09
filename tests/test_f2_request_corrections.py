@@ -38,7 +38,7 @@ class RequestCorrectionsTests(unittest.TestCase):
         flow = process.find("b:sequenceFlow[@sourceRef='Task_RequestCorrections']", NS)
         correct = process.find(f"b:userTask[@id='{flow.get('targetRef')}']", NS)
         form_id = correct.find(".//z:formDefinition", NS).get("formId")
-        form = json.loads((ROOT / "src/camunda/form_files/Update Product Stock.form").read_text())
+        form = json.loads((ROOT / "src/camunda/form_files/Update Stock and Seasonal Availability.form").read_text())
         self.assertEqual(form_id, form["id"])
         self.assertIn("{{stockUpdateError}}", [c.get("text") for c in form["components"]])
         resubmit = process.find("b:sequenceFlow[@sourceRef='Task_Correct']", NS)
