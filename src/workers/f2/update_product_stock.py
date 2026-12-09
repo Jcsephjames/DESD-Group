@@ -70,9 +70,9 @@ def update_product_stock(job, base_url):
     quantity = std.get("quantity") if std.get("quantity") is not None else variables.get("quantity")
     availability_start = std.get("availability_start") or variables.get("availabilityStartDate")
     availability_end = std.get("availability_end") or variables.get("availabilityEndDate")
-    harvest_date = std.get("harvest_date") if "harvest_date" in std else variables.get("harvestDate")
-    best_before_date = std.get("best_before_date") if "best_before_date" in std else variables.get("bestBeforeDate")
-    allergens = std.get("allergens") if "allergens" in std else variables.get("allergens")
+    harvest_date = std.get("harvest_date")
+    best_before_date = std.get("best_before_date")
+    allergens = std.get("allergens")
     organic = std.get("organic") if "organic" in std else variables.get("organic")
     certificate_id = std.get("certificate_id") if "certificate_id" in std else variables.get("certificateId")
 
@@ -81,21 +81,23 @@ def update_product_stock(job, base_url):
     availability_reason = ""
     certification_changed = False
 
-    if not isinstance(producer_id, int) or not (1 <= producer_id <= 2**53 - 1):
+    if type(producer_id) is not int or not (1 <= producer_id <= 2**53 - 1):
         error = "Enter a positive whole-number producer ID."
-    elif not isinstance(product_id, int) or not (1 <= product_id <= 2**63 - 1):
+    elif type(product_id) is not int or not (1 <= product_id <= 2**63 - 1):
         error = "Enter a positive whole-number product ID."
-    elif not isinstance(quantity, int) or not (0 <= quantity <= 2**31 - 1):
+    elif type(quantity) is not int or not (0 <= quantity <= 2**31 - 1):
         error = "Enter a whole-number quantity between 0 and 2147483647."
     elif any(not _valid_date(d) for d in (availability_start, availability_end, harvest_date, best_before_date) if d):
         error = "One or more dates are invalid. Use YYYY-MM-DD."
+    elif variables.get("detailsValid") is not True:
+        error = "The product update must pass validation."
     else:
         try:
             with psycopg.connect() as connection, connection.cursor() as cursor:
-                # Detect certificate change so we can force re-verification.
                 cursor.execute(
                     "SELECT certificate_id, organic FROM products "
-                    "WHERE id = %s AND producer_id = %s AND publication_status = 'published'",
+                    "WHERE id = %s AND producer_id = %s AND publication_status = 'published' "
+                    "FOR UPDATE",
                     (product_id, producer_id),
                 )
                 current = cursor.fetchone()
@@ -122,12 +124,8 @@ def update_product_stock(job, base_url):
                             allergens = %s,
                             organic = %s,
                             certificate_id = %s,
-                            certification_status = CASE
-                                WHEN %s THEN 'pending'
-                                ELSE certification_status
-                            END
+                            certification_status = %s
                         WHERE id = %s AND producer_id = %s AND publication_status = 'published'
-                          AND %s <= %s
                         RETURNING quantity, availability_start, availability_end
                         """,
                         (
@@ -137,15 +135,20 @@ def update_product_stock(job, base_url):
                             allergens or None,
                             bool(organic),
                             new_cert,
-                            certification_changed,
+                            "verified" if organic else "not_required",
                             product_id, producer_id,
-                            availability_start, availability_end,
                         ),
                     )
                     row = cursor.fetchone()
                     if row is None:
-                        error = "Update rejected (date order or product no longer published)."
+                        error = "Update rejected because the product is no longer published."
                     else:
+                        if new_cert is not None and certification_changed:
+                            cursor.execute(
+                                "INSERT INTO certificate_checks (product_id, certificate_id, outcome) "
+                                "VALUES (%s, %s, 'verified')",
+                                (product_id, new_cert),
+                            )
                         saved_quantity, saved_start, saved_end = row
                         if isinstance(saved_start, date):
                             saved_start = saved_start.isoformat()

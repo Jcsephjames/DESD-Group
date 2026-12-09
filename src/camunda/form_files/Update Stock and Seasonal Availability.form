@@ -6,14 +6,49 @@
   "type": "default",
   "components": [
     {
-      "id": "SelectedProduct",
-      "type": "text",
-      "text": "**Product:** {{productName}}"
-    },
-    {
       "id": "StockUpdateError",
       "type": "text",
       "text": "{{stockUpdateError}}"
+    },
+    {
+      "id": "ProductName",
+      "key": "productName",
+      "label": "Product name",
+      "type": "textfield",
+      "validate": { "required": true }
+    },
+    {
+      "id": "Description",
+      "key": "description",
+      "label": "Description",
+      "type": "textarea",
+      "validate": { "required": true }
+    },
+    {
+      "id": "Category",
+      "key": "category",
+      "label": "Category",
+      "type": "textfield",
+      "validate": { "required": true }
+    },
+    {
+      "id": "FarmOrigin",
+      "key": "farmOrigin",
+      "label": "Farm origin",
+      "type": "textfield",
+      "validate": { "required": true }
+    },
+    {
+      "id": "Price",
+      "key": "price",
+      "label": "Price",
+      "type": "number",
+      "decimalDigits": 2,
+      "validate": {
+        "required": true,
+        "min": 0,
+        "max": 99999999.99
+      }
     },
     {
       "id": "quantity",
@@ -46,6 +81,41 @@
       "validate": {
         "required": true
       }
+    },
+    {
+      "id": "HarvestDate",
+      "key": "harvestDate",
+      "type": "datetime",
+      "subtype": "date",
+      "dateLabel": "Harvest date (optional)"
+    },
+    {
+      "id": "BestBeforeDate",
+      "key": "bestBeforeDate",
+      "type": "datetime",
+      "subtype": "date",
+      "dateLabel": "Best-before date (optional)"
+    },
+    {
+      "id": "Allergens",
+      "key": "allergens",
+      "label": "Allergens (optional)",
+      "type": "textfield"
+    },
+    {
+      "id": "Organic",
+      "key": "organic",
+      "label": "Organic",
+      "type": "checkbox",
+      "defaultValue": false
+    },
+    {
+      "id": "CertificateId",
+      "key": "certificateId",
+      "label": "Certificate ID",
+      "type": "textfield",
+      "conditional": { "hide": "=organic != true" },
+      "validate": { "required": true }
     }
   ]
 }

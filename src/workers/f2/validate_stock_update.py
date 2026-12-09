@@ -3,8 +3,11 @@
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 import json
+import os
 import re
 from urllib.request import Request, urlopen
+
+from f1.verification import verification
 
 
 def standardize_date(value):
@@ -217,24 +220,20 @@ def validate_stock_update(job, base_url, *, send=None):
     }
 
     result = validate_product(product)
-    standardised = result.get("standardisedProduct") or {}
+    if result["detailsValid"]:
+        standardised = result["standardisedProduct"]
+        current = v.get("currentProduct") or {}
+        certificate = standardised.get("certificate_id")
+        if standardised["organic"] and certificate != current.get("certificate_id"):
+            check = verification(certificate, os.environ.get("CERTIFICATION_SERVICE_URL"),
+                                 query_id=str(job["jobKey"]))
+            if not check["valid"]:
+                result.update(detailsValid=False, standardisedProduct=None,
+                              validationErrors={"certificate_id": check["reason"]})
 
     payload = {
         "variables": {
             **result,
-            "productName": standardised.get("name", v.get("productName", "")),
-            "description": standardised.get("description"),
-            "category": standardised.get("category"),
-            "farmOrigin": standardised.get("farm_origin"),
-            "price": standardised.get("price"),
-            "quantity": standardised.get("quantity"),
-            "availabilityStartDate": standardised.get("availability_start"),
-            "availabilityEndDate": standardised.get("availability_end"),
-            "harvestDate": standardised.get("harvest_date"),
-            "bestBeforeDate": standardised.get("best_before_date"),
-            "allergens": standardised.get("allergens"),
-            "organic": standardised.get("organic"),
-            "certificateId": standardised.get("certificate_id"),
             "validationErrorSummary": "\n".join(
                 f"- {field.replace('_', ' ')}: {msg}"
                 for field, msg in result["validationErrors"].items()

@@ -7,7 +7,6 @@ from urllib.request import Request, urlopen
 
 import psycopg
 
-# All editable product fields (plus name for display)
 FIELDS = (
     "name",
     "description",
@@ -56,7 +55,7 @@ def fetch_product_details(job, base_url, *, send=None):
         if isinstance(value, date):
             product[field] = value.isoformat()
         elif isinstance(value, Decimal):
-            product[field] = format(value, ".2f")
+            product[field] = float(value)
         else:
             product[field] = value
 
@@ -76,6 +75,7 @@ def fetch_product_details(job, base_url, *, send=None):
             "allergens": product["allergens"] or "",
             "organic": product["organic"],
             "certificateId": product["certificate_id"] or "",
+            "stockUpdateError": "",
             "validationErrorSummary": "",
         }
     }
