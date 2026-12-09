@@ -1,4 +1,4 @@
-"""Update stock for an existing published listing."""
+"""Update all editable fields of a published product (F2 full product edit)."""
 
 from datetime import date
 import json
@@ -24,51 +24,160 @@ def post(base_url, path, payload):
         raise RuntimeError(f"Camunda {path} returned HTTP {error.code}: {detail}") from error
 
 
-def update_product_stock(job, base_url):
-    variables = job["variables"]
-    producer_id = variables.get("producerId")
-    product_id = variables.get("productId")
-    if (isinstance(product_id, str) and len(product_id) <= 19
-            and product_id.isascii() and product_id.isdecimal()):
-        product_id = int(product_id)
-    quantity = variables.get("quantity")
-    availability_start = variables.get("availabilityStartDate")
-    availability_end = variables.get("availabilityEndDate")
-
-    if (type(producer_id) is not int or not 1 <= producer_id <= 2**53 - 1
-            or type(product_id) is not int or not 1 <= product_id <= 2**63 - 1):
-        error = "Enter positive whole-number producer and product IDs."
-    elif type(quantity) is not int or not 0 <= quantity <= 2**31 - 1:
-        error = "Enter a whole-number quantity between 0 and 2147483647."
-    elif any(value is not None and (not isinstance(value, str) or not _valid_date(value))
-             for value in (availability_start, availability_end)):
-        error = "Enter valid availability dates using YYYY-MM-DD."
-    else:
-        with psycopg.connect() as connection, connection.cursor() as cursor:
-            cursor.execute(
-                """
-                UPDATE products
-                SET quantity = %s,
-                    availability_start = COALESCE(%s, availability_start),
-                    availability_end = COALESCE(%s, availability_end)
-                WHERE id = %s AND producer_id = %s AND publication_status = 'published'
-                  AND COALESCE(%s, availability_start) <= COALESCE(%s, availability_end)
-                RETURNING id
-                """,
-                (quantity, availability_start, availability_end, product_id, producer_id,
-                 availability_start, availability_end),
-            )
-            updated = cursor.fetchone()
-        error = "" if updated else "No matching product found or availability end precedes its start."
-
-    post(base_url, f"jobs/{job['jobKey']}/completion", {
-        "variables": {"stockUpdated": not error, "stockUpdateError": error},
-    })
-
-
 def _valid_date(value):
+    if value is None or value == "":
+        return True
+    if not isinstance(value, str):
+        return False
     try:
         date.fromisoformat(value)
     except ValueError:
         return False
     return True
+
+
+def _is_in_season(start, end, today=None):
+    if today is None:
+        today = date.today()
+    if not start or not end:
+        return False
+    if isinstance(start, str):
+        start = date.fromisoformat(start)
+    if isinstance(end, str):
+        end = date.fromisoformat(end)
+    return start <= today <= end
+
+
+def update_product_stock(job, base_url):
+    """Apply a validated full product update to a published listing."""
+    variables = job["variables"]
+    producer_id = variables.get("producerId")
+    product_id = variables.get("productId")
+
+    if isinstance(product_id, str) and product_id.isascii() and product_id.isdecimal():
+        product_id = int(product_id)
+    if isinstance(producer_id, str) and producer_id.isascii() and producer_id.isdecimal():
+        producer_id = int(producer_id)
+
+    # Prefer the standardised product produced by validation when present.
+    std = variables.get("standardisedProduct") or {}
+
+    name = std.get("name") or variables.get("productName")
+    description = std.get("description") or variables.get("description")
+    category = std.get("category") or variables.get("category")
+    farm_origin = std.get("farm_origin") or variables.get("farmOrigin")
+    price = std.get("price") or variables.get("price")
+    quantity = std.get("quantity") if std.get("quantity") is not None else variables.get("quantity")
+    availability_start = std.get("availability_start") or variables.get("availabilityStartDate")
+    availability_end = std.get("availability_end") or variables.get("availabilityEndDate")
+    harvest_date = std.get("harvest_date") if "harvest_date" in std else variables.get("harvestDate")
+    best_before_date = std.get("best_before_date") if "best_before_date" in std else variables.get("bestBeforeDate")
+    allergens = std.get("allergens") if "allergens" in std else variables.get("allergens")
+    organic = std.get("organic") if "organic" in std else variables.get("organic")
+    certificate_id = std.get("certificate_id") if "certificate_id" in std else variables.get("certificateId")
+
+    error = ""
+    is_available = False
+    availability_reason = ""
+    certification_changed = False
+
+    if not isinstance(producer_id, int) or not (1 <= producer_id <= 2**53 - 1):
+        error = "Enter a positive whole-number producer ID."
+    elif not isinstance(product_id, int) or not (1 <= product_id <= 2**63 - 1):
+        error = "Enter a positive whole-number product ID."
+    elif not isinstance(quantity, int) or not (0 <= quantity <= 2**31 - 1):
+        error = "Enter a whole-number quantity between 0 and 2147483647."
+    elif any(not _valid_date(d) for d in (availability_start, availability_end, harvest_date, best_before_date) if d):
+        error = "One or more dates are invalid. Use YYYY-MM-DD."
+    else:
+        try:
+            with psycopg.connect() as connection, connection.cursor() as cursor:
+                # Detect certificate change so we can force re-verification.
+                cursor.execute(
+                    "SELECT certificate_id, organic FROM products "
+                    "WHERE id = %s AND producer_id = %s AND publication_status = 'published'",
+                    (product_id, producer_id),
+                )
+                current = cursor.fetchone()
+                if current is None:
+                    error = "No matching published product found."
+                else:
+                    old_cert, old_organic = current
+                    new_cert = certificate_id if organic else None
+                    certification_changed = (bool(organic) != bool(old_organic)) or (new_cert != old_cert)
+
+                    cursor.execute(
+                        """
+                        UPDATE products
+                        SET name = %s,
+                            description = %s,
+                            category = %s,
+                            farm_origin = %s,
+                            price = %s,
+                            quantity = %s,
+                            availability_start = %s,
+                            availability_end = %s,
+                            harvest_date = %s,
+                            best_before_date = %s,
+                            allergens = %s,
+                            organic = %s,
+                            certificate_id = %s,
+                            certification_status = CASE
+                                WHEN %s THEN 'pending'
+                                ELSE certification_status
+                            END
+                        WHERE id = %s AND producer_id = %s AND publication_status = 'published'
+                          AND %s <= %s
+                        RETURNING quantity, availability_start, availability_end
+                        """,
+                        (
+                            name, description, category, farm_origin, price, quantity,
+                            availability_start, availability_end,
+                            harvest_date or None, best_before_date or None,
+                            allergens or None,
+                            bool(organic),
+                            new_cert,
+                            certification_changed,
+                            product_id, producer_id,
+                            availability_start, availability_end,
+                        ),
+                    )
+                    row = cursor.fetchone()
+                    if row is None:
+                        error = "Update rejected (date order or product no longer published)."
+                    else:
+                        saved_quantity, saved_start, saved_end = row
+                        if isinstance(saved_start, date):
+                            saved_start = saved_start.isoformat()
+                        if isinstance(saved_end, date):
+                            saved_end = saved_end.isoformat()
+
+                        in_season = _is_in_season(saved_start, saved_end)
+                        if saved_quantity > 0 and in_season:
+                            is_available = True
+                            availability_reason = "In stock and currently in season."
+                        elif saved_quantity <= 0:
+                            is_available = False
+                            availability_reason = "Out of stock (quantity is zero)."
+                        else:
+                            is_available = False
+                            availability_reason = "Out of season."
+        except Exception as exc:
+            error = f"Database update failed: {exc}"
+
+    post(
+        base_url,
+        f"jobs/{job['jobKey']}/completion",
+        {
+            "variables": {
+                "stockUpdated": not bool(error),
+                "stockUpdateError": error,
+                "isAvailable": is_available,
+                "availabilityReason": availability_reason,
+                "certificationChanged": certification_changed,
+                "quantity": quantity,
+                "availabilityStartDate": availability_start,
+                "availabilityEndDate": availability_end,
+            }
+        },
+    )

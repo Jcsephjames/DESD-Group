@@ -1,17 +1,32 @@
-# Fetch the current details of a published product for the stock update form.
+"""Load the full current details of a published product for the F2 edit form."""
+
 import json
 from datetime import date
+from decimal import Decimal
 from urllib.request import Request, urlopen
 
 import psycopg
 
+# All editable product fields (plus name for display)
 FIELDS = (
-    "name", "quantity", "availability_start", "availability_end",
+    "name",
+    "description",
+    "category",
+    "farm_origin",
+    "price",
+    "quantity",
+    "availability_start",
+    "availability_end",
+    "harvest_date",
+    "best_before_date",
+    "allergens",
+    "organic",
+    "certificate_id",
 )
 
 
 def fetch_product_details(job, base_url, *, send=None):
-    # Get the variables attached to this job from the Camunda
+    """Pre-fill the product edit form with the current published product values."""
     variables = job["variables"]
     producer_id = variables.get("producerId")
     product_id = variables.get("productId")
@@ -21,12 +36,10 @@ def fetch_product_details(job, base_url, *, send=None):
     if isinstance(product_id, str) and product_id.isascii() and product_id.isdecimal():
         product_id = int(product_id)
 
-    # Check that IDs are within their ranges.
     if (type(producer_id) is not int or not 1 <= producer_id <= 2**53 - 1
             or type(product_id) is not int or not 1 <= product_id <= 2**63 - 1):
         raise ValueError("Enter valid producer and product IDs.")
 
-    # Look up the selected published product
     with psycopg.connect() as connection, connection.cursor() as cursor:
         cursor.execute(
             f"SELECT {', '.join(FIELDS)} FROM products "
@@ -34,31 +47,43 @@ def fetch_product_details(job, base_url, *, send=None):
             (producer_id, product_id),
         )
         row = cursor.fetchone()
+
     if row is None:
         raise ValueError("No published product matches that producer and product ID.")
 
-    # convert database dates to YYYY-MM-DD.
-    product = {
-        field: value.isoformat() if isinstance(value, date) else value
-        for field, value in zip(FIELDS, row)
+    product = {}
+    for field, value in zip(FIELDS, row):
+        if isinstance(value, date):
+            product[field] = value.isoformat()
+        elif isinstance(value, Decimal):
+            product[field] = format(value, ".2f")
+        else:
+            product[field] = value
+
+    payload = {
+        "variables": {
+            "currentProduct": product,
+            "productName": product["name"],
+            "description": product["description"],
+            "category": product["category"],
+            "farmOrigin": product["farm_origin"],
+            "price": product["price"],
+            "quantity": product["quantity"],
+            "availabilityStartDate": product["availability_start"],
+            "availabilityEndDate": product["availability_end"],
+            "harvestDate": product["harvest_date"],
+            "bestBeforeDate": product["best_before_date"],
+            "allergens": product["allergens"] or "",
+            "organic": product["organic"],
+            "certificateId": product["certificate_id"] or "",
+            "validationErrorSummary": "",
+        }
     }
 
-    # update the current product details to pre-fill the update form.
-    payload = {"variables": {
-        "currentProduct": product,
-        "productName": product["name"],
-        "quantity": product["quantity"],
-        "availabilityStartDate": product["availability_start"],
-        "availabilityEndDate": product["availability_end"],
-        "validationErrorSummary": "",
-    }}
-
-    # Complete the Camunda job and send back the values 
     path = f"jobs/{job['jobKey']}/completion"
     (send or post)(base_url, path, payload)
 
 
-# Send the results to Camunda as JSON to complete this job.
 def post(base_url, path, payload):
     request = Request(
         f"{base_url.rstrip('/')}/{path}",
