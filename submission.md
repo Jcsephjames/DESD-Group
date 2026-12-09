@@ -15,7 +15,7 @@ Both executable processes run on self-hosted Camunda 8. Camunda Forms collect pr
 
 ## Artefacts
 
-- **Analysis and backlog:** [Business and stakeholder analysis](docs/analysis/Business-Stakeholder.md), [wider marketplace process analysis](SBPAnalysis.md), and [functional requirements, priorities and acceptance criteria](docs/analysis/FunctionalRequirements.md).
+- **Analysis and backlog:** [Business and stakeholder analysis](docs/analysis/Business-Stakeholder.md), [wider marketplace process analysis](docs/analysis/SBPAnalysis.md), and [functional requirements, priorities and acceptance criteria](docs/analysis/FunctionalRequirements.md).
 - **Project management:** [Trello board evidence](sprint-3-evidence.md#project-management) shows completed work across the three sprints.
 - **i* models:** [Strategic Dependency](docs/models/I%20Star%20Models/sd-diagram.png) and [Strategic Rationale](docs/models/I%20Star%20Models/SR%20model.png).
 - **BPMN:** [Strategic and operational diagrams, including earlier versions](#bpmn-models).
