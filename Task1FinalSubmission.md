@@ -39,6 +39,8 @@ Both executable processes run on self-hosted Camunda 8. Camunda Forms collect pr
 
 The earlier diagrams show how F1 and F2 were modelled before the single-pool revisions used for Sprint 3.
 
+The [Camunda Web Modeler project](https://hub.camunda.io/workspaces/cf51ce12-8aa8-4d77-a2a5-a9155fec7edc/projects/ee5a4b87-ca22-455f-8557-5e4d4c802c56) is an optional reference for reviewers with project access.
+
 ## Run and demonstrate
 
 Start with the [repository setup](README.md#build--run) and the [Camunda walkthrough](src/camunda/README.md#run-f1). A fresh PostgreSQL volume starts with an empty schema. [Create a demo producer](src/database/README.md#demo-producer-for-f1), publish a listing through F1, then use the same producer ID to select that listing in F2. To demonstrate the correction path, submit an availability end date before the start date, then correct it and verify the saved stock and dates. The [certification walkthrough](src/certification/README.md) covers simulating an outage and observing the retry.
