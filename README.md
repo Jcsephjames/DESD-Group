@@ -9,6 +9,8 @@
 
 **Task 1 use case** — Producer Product Listing and Inventory Management
 
+[Sprint 3 submission guide](submission.md)
+
 ## Requirements
 
 - Docker with Compose v2, such as Docker Desktop, running locally. The workflow stack uses host ports `8088`, `26500` and `5432`.
@@ -36,5 +38,5 @@ To run the standalone simulation, use `python3 simulation.py`. To stop the Docke
 - [`docs/analysis/`](docs/analysis/) — Business and stakeholder analysis, functional requirements and backlog.
 - [`docs/planning/`](docs/planning/) — Project planning files.
 - [`docs/assessment/`](docs/assessment/) — Assessment brief, case study and use cases.
-- [`docs/models/`](docs/models/) — Exported BPMN diagrams.
-- [`tests/`](tests/) — F1 regression tests.
+- [`docs/models/`](docs/models/) — Exported i* models and BPMN diagrams.
+- [`tests/`](tests/) — F1 and F2 regression tests.
