@@ -8,6 +8,15 @@
 
 ## What we built
 
+The Task 1 demo runs in six containers managed by [Docker Compose](docker-compose.yml).
+
+- **`camunda`** runs the Camunda 8 workflow engine, Tasklist and Operate.
+- **`elasticsearch`** provides Camunda's secondary storage for workflow and task data.
+- **`database`** runs PostgreSQL and stores producers, published listings, stock and seasonal dates.
+- **`workers`** runs the Python job workers for F1 and F2.
+- **`certification`** provides the mock organic certificate verification service.
+- **`camunda-deploy`** is a one-off container that waits for Camunda to become healthy, then deploys the F1 and F2 BPMN files and the Camunda Forms together.
+
 - **F1 — Product submission, validation and publication.** A producer enters a new listing in Camunda Tasklist. Python workers validate the details and use the mock certification service when the producer makes an organic claim. Invalid details or failed certification return to the producer for correction. An unavailable certification service leaves verification pending and triggers a retry. Successful submissions are published to PostgreSQL and acknowledged in Tasklist.
 - **F2 — Stock and seasonal availability management.** A producer selects a published listing, reviews its current quantity and availability dates, and submits an update. Workers validate the quantity and date range, route invalid updates back for correction, and persist valid changes. The marketplace database view includes published listings during their season and flags zero-stock listings as unavailable for orders.
 
