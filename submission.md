@@ -4,6 +4,8 @@
 
 **Group:** Faris Drury, Billy Manzi, Joseph Moore and Leyla Ahmed
 
+[Sprint 3 evidence — Camunda runs and Trello board](sprint-3-evidence.md)
+
 ## What we built
 
 - **F1 — Product submission, validation and publication.** A producer enters a new listing in Camunda Tasklist. Python workers validate the details and use the mock certification service when the producer makes an organic claim. Invalid details or failed certification return to the producer for correction. An unavailable certification service leaves verification pending and triggers a retry. Successful submissions are published to PostgreSQL and acknowledged in Tasklist.
@@ -34,6 +36,6 @@ Examples from the [repository history](https://github.com/Jcsephjames/DESD-Group
 - **Joseph Moore** — [F1 workflow refinements](https://github.com/Jcsephjames/DESD-Group/commit/9fdd9b1) and [self-hosted F2 integration](https://github.com/Jcsephjames/DESD-Group/commit/656e89d).
 - **Leyla Ahmed** — [F2 single-pool BPMN](https://github.com/Jcsephjames/DESD-Group/commit/063781d) and [F2 product details and validation workers](https://github.com/Jcsephjames/DESD-Group/commit/9dc059e).
 
-The assessment brief also requires a Contribution Matrix with team-agreed percentages and signatures.
+The Task 1 assessment brief also requires a group Contribution Matrix with agreed overall percentages and signatures.
 
 AI assistance was used to draft this repository guide from the checked-in artefacts and commit history.
