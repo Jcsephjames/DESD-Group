@@ -1,108 +1,112 @@
 # Camunda development environment
 
-Camunda 8.8.44 runs the process engine, Tasklist and Operate in one container.
-Elasticsearch 8.17.10 is its secondary storage. The marketplace PostgreSQL database
-is separate. Connectors, Optimize, Keycloak and a hosted model editor are not included.
+The Task 1 demo runs both workflows on Camunda 8.8.44, which includes Tasklist
+and Operate. Elasticsearch 8.17.10 stores Camunda's secondary data. Python
+workers use the Camunda REST API, a separate PostgreSQL marketplace database
+and a mock certification service.
 
-The configuration is adapted from the official Camunda 8.8 lightweight distribution:
-https://github.com/camunda/camunda-distributions/tree/80ebf43/docker-compose/versions/camunda-8.8
+## Start the demo
 
 From the repository root, with Docker running:
 
 ```sh
-docker compose up -d camunda-deploy
-docker compose logs -f camunda-deploy
+docker compose up -d --build camunda-deploy workers
+docker compose ps --all camunda-deploy
+docker compose logs --tail=100 camunda-deploy
 ```
 
-This starts Camunda, Elasticsearch and a one-off deployment container. A successful
-deployment exits with code 0; failures exit with code 1 and explain the problem in the logs. On the first run, downloading the images
-and initializing storage can take several minutes.
+This starts all workflow dependencies and deploys the two executable BPMN
+files and their forms. Wait for `camunda-deploy` to show **Exited (0)** before
+starting a process. If it is still running, check again in a few seconds. If
+it exits with an error, check the deployment logs. The first run can take
+several minutes.
 
-Tasklist: http://localhost:8088/tasklist
-Operate: http://localhost:8088/operate
-Username: demo
-Password: demo
+Open [Tasklist](http://localhost:8088/tasklist) or
+[Operate](http://localhost:8088/operate) and sign in with `demo` / `demo`.
+On a fresh database, [create a demo producer](../database/README.md#demo-producer-for-f1)
+and keep the numeric ID printed by the command. Both workflows use that ID.
 
-These are development settings. Browser access uses the demo account; API authentication
-and authorization are disabled. Published ports are bound to the host loopback
-interface. Elasticsearch has no published host ports.
+In Tasklist, start workflows from [**Processes**](https://docs.camunda.io/docs/8.8/components/tasklist/userguide/starting-processes/).
+For a follow-up task, open **Tasks**. If it is unassigned, select **Unassigned**
+and click **Assign to me** before completing it.
+[Camunda 8.8 task management](https://docs.camunda.io/docs/8.8/components/tasklist/userguide/managing-tasks/)
 
-The REST API is http://localhost:8088/v2, and the gRPC endpoint is localhost:26500.
-Containers on the Compose network use http://camunda:8080/v2 and camunda:26500.
-The frontend keeps its separate port 8080.
+## Run F1
+
+1. Start **New Product Submission, Validation and Publication (F1)**, process
+   ID `F1_ProductSubmission`. Use this ID to distinguish it from earlier
+   deployments in the same Camunda environment.
+2. In **Enter Product Details**, use your demo producer ID and a new
+   **Submission Key**. Enter the listing details, including a description and
+   availability dates. For a basic run, leave **Organic Status** unchecked.
+   To exercise the mock certificate check, select **Organic Status** and use
+   `BIO-123` to pass or `ABC-123` to trigger a correction.
+3. If **Correct Product Details** appears, fix the flagged fields and resubmit
+   with the same submission key.
+4. Open **View Publication Confirmation** to see the listing name and product
+   ID. Complete the task to acknowledge publication and finish the instance.
+
+During a certification outage, **View Pending Verification** appears while
+the workflow retries every 30 seconds. You can complete the notice while the
+retry continues. Once verification returns a result, the workflow closes any
+open notice and continues to publication or correction.
+[Certification outage walkthrough](../certification/README.md)
+
+## Run F2 stock and seasonal updates
+
+1. Start **Product and Seasonal Availability Management (F2)**, process
+   ID `Process_F2SinglePool`.
+2. In **Request Product Names (Enter Producer ID)**, enter the producer ID used
+   in F1. The workflow ends at **No products** if that producer has no published
+   listings.
+3. In **Select Specific Product to Update from List**, choose a listing from
+   **Published product**. The dropdown includes published listings across all
+   stock levels and seasons.
+4. In **Update Stock and Seasonal Product Information**, edit the prefilled
+   **Stock quantity** and availability dates. To demonstrate the correction
+   loop, submit an end date before the start date. Open **Correct Stock /
+   Seasonal Details**, fix the date and resubmit.
+5. In Operate, confirm that the instance reaches **Stock / Seasonal Update
+   Completed**. To view the saved values in Tasklist, start F2 again and select
+   the same listing.
+
+The manually entered producer ID is for the local demo. Integrating producer
+identity with marketplace accounts is Task 2 work.
 
 ## Processes and forms
 
-The `camunda-deploy` service waits for Camunda to be healthy, then uploads the BPMN
-files listed in `deployments.txt` and every `.form` file under `form_files` (or `bpmn_files`) in one
-atomic request. The deployment includes the single-pool F1 and F2 workflows.
-The strategic BPMN is kept as a reference.
+The deployer uploads the BPMN files in [`deployments.txt`](deployments.txt)
+and the `.form` files in [`form_files`](form_files/) and [`bpmn_files`](bpmn_files/)
+in one request. Both operational workflows use one pool with Producer and
+Marketplace lanes. The strategic BPMN is included in the repository for
+reference. [Current and earlier BPMN diagrams](../../submission.md#bpmn-models)
 
-Export Camunda forms from Web Modeler into `form_files`. Form IDs must match
-the references in BPMN. Deployment stops with an explanation if a referenced form
-is missing. Camunda validates the BPMN and returns any remaining deployment errors.
-The files are not modified by deployment.
-
-`docker compose up -d` also includes this deployment service. Starting only `camunda`
-or running `docker compose restart camunda` does not run deployment. To redeploy
-changed files explicitly:
+When editing a form, save its `.form` export under `form_files` and use the same
+form ID in the BPMN user task. After a BPMN or form change, redeploy and start a
+fresh process instance. Existing instances keep their deployed process version.
 
 ```sh
 docker compose run --rm camunda-deploy
 ```
 
-## F1 pool and lanes
+After editing Python worker code, run `docker compose restart workers` to reload
+it. Rebuild the worker image if you change its dependencies.
 
-F1 uses one executable process and one pool, with Producer and Marketplace lanes.
-Sequence flows carry the same process instance between the actor lanes. The
-submission, correction, publication and pending-notification workers use the
-`singlePool=true` task header to complete jobs with variables instead of publishing
-messages to a second process. Workers still support older deployed two-pool
-versions when this header is absent.
-
-During a certification outage, F1 opens **View Pending Verification** in Tasklist
-and schedules a certificate check after 30 seconds. The notice can be dismissed
-without affecting the retry. Once the service returns a result, Camunda closes
-any open notice and either continues to publication or requests a correction.
-Redeploy the BPMN and restart workers after updating. Existing instances keep
-their deployed process version. The [submission guide](../../submission.md#bpmn-models)
-links to the current and earlier diagram exports and the executable F1 model.
-
-## Run F1
-
-1. In Tasklist, open **Processes** and start **New Product Submission, Validation
-   and Publication (F1)**, process ID `F1_ProductSubmission`.
-2. Fill in **Enter Product Details** with a [demo producer ID](../database/README.md#demo-producer-for-f1) and a new submission key.
-3. If **Correct Product Details** comes up, fix the fields it flags and resubmit with the same key.
-4. Open **View Publication Confirmation** in Tasklist to see the published listing
-   name and product ID. Complete the task to acknowledge the result and finish F1.
-
-Camunda retains older deployments across restarts. The previous F1 ID
-`Process_0lwtx1n` and the old two-pool Marketplace process `Process_15885vn`
-are excluded from the deployment manifest. Use the new ID for fresh F1 runs.
-
-## Run F2 stock and seasonal updates
-
-1. In Tasklist, open **Processes** and start **Product and Seasonal Availability
-   Management (F2)**, process ID `Process_F2SinglePool`.
-2. Enter the producer ID used to publish a product in F1. If there are no published
-   listings for that ID, the process ends at **No products**.
-3. Select a product from the dropdown. The lookup includes published listings
-   across all stock levels and seasons.
-4. Edit the prefilled quantity and availability dates. If the end date precedes
-   the start date, correct the dates in the follow-up task and resubmit.
-
-The producer ID is a demo input. A production workflow would obtain it from the
-signed-in producer's identity.
-
-## Stop and inspect
+## Inspect and stop
 
 ```sh
-docker compose ps camunda elasticsearch
-docker compose logs --tail=100 camunda elasticsearch
-docker compose stop camunda elasticsearch
+docker compose ps --all camunda-deploy camunda elasticsearch database certification workers
+docker compose logs --tail=100 camunda-deploy camunda workers
+docker compose down
 ```
 
-Named volumes retain process/task data and Elasticsearch indexes across restarts.
-Do not use `docker compose down -v` unless deleting project database and
-workflow data. Editing initialization users does not reset existing persisted users.
+Use Operate to inspect workflow progress and incidents. `docker compose down`
+preserves the named PostgreSQL, Camunda and Elasticsearch volumes. Adding
+`--volumes` deletes the stored marketplace records and workflow history.
+
+The REST API listens at `http://localhost:8088/v2` and gRPC at
+`localhost:26500`. Container addresses are `http://camunda:8080/v2` and
+`camunda:26500`. The local setup uses the demo browser account and disables API
+authentication and authorization. Published ports bind to loopback.
+
+[Camunda 8.8 Docker Compose distribution used as a reference](https://github.com/camunda/camunda-distributions/tree/80ebf43/docker-compose/versions/camunda-8.8)
