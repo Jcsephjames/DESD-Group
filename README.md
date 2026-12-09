@@ -15,7 +15,7 @@
 
 - Docker with Compose v2, such as Docker Desktop, running locally. The workflow stack uses host ports `8088`, `26500` and `5432`.
 - Compose provides Camunda, Elasticsearch, PostgreSQL, the mock certification service and the Python 3.13 workers. The worker image installs `psycopg[binary]==3.3.6`, the project's only direct third-party Python dependency, from [the worker requirements file](src/workers/requirements.txt). The root [requirements.txt](requirements.txt) points to the same file for local development.
-- For the standalone learning simulation, use Python 3. It uses only the standard library. Running the Docker demo requires no host Python or database installation.
+- Running the Docker demo requires no host Python or database installation.
 
 ## Build & Run
 
@@ -27,7 +27,7 @@ docker compose up -d --build camunda-deploy workers
 
 Open [Camunda Tasklist](http://localhost:8088/tasklist) and sign in with `demo` / `demo`. On a fresh database, [create a demo producer](src/database/README.md#demo-producer-for-f1) before starting F1. Use the same producer ID in F2 after publishing a product. See the [Camunda walkthrough](src/camunda/README.md#run-f1) for both workflows.
 
-To run the standalone simulation, use `python3 simulation.py`. To stop the Docker stack, use `docker compose down`.
+To stop the Docker stack, use `docker compose down`.
 
 ## Project Layout
 
