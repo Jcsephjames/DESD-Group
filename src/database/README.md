@@ -1,92 +1,80 @@
 # PostgreSQL setup
 
-PostgreSQL is defined as the `database` service in the root `docker-compose.yml`.
-No local PostgreSQL installation or Python virtual environment is required to run it.
+The [Compose configuration](../../docker-compose.yml) runs PostgreSQL 17 as
+the `database` service. It stores the producer and product records used by
+the [F1 publication and F2 stock workflows](../camunda/README.md). Camunda
+stores its workflow state separately.
 
-When ready, start only the database from the repository root:
+The [full Camunda demo](../camunda/README.md#start-the-demo) starts PostgreSQL
+automatically. To start only PostgreSQL, run this from the repository root:
 
 ```sh
 docker compose up -d --wait database
 ```
 
-The database and username are `marketplace`. The development password defaults to
-`marketplace_dev`; override it with `POSTGRES_PASSWORD` in a root `.env` file before
-first initialization. Workers connect to `database:5432`; connections from your
-computer use `localhost:5432`.
+The database and user are both `marketplace`. The local development password
+defaults to `marketplace_dev`. Set `POSTGRES_PASSWORD` in a root `.env` file
+before the first startup to change it. Workers connect to `database:5432`
+inside Compose. Host clients connect to `127.0.0.1:5432`.
 
-The named `postgres_data` volume preserves records when containers are stopped or
-recreated. `docker compose stop database` stops the service without deleting data.
-Changing the configured password does not change an already initialized database password.
+## Schema and data
 
-## Database Tables
+On the first start with a new `postgres_data` volume, PostgreSQL runs
+[`init/schema.sql`](init/schema.sql). It creates the tables and view with
+no seed rows.
 
-Producers
+- **`producers`** stores the producer identity and farm details, with a
+  generated ID and a unique email.
+- **`products`** stores listings, stock quantity, seasonal dates and
+  certification and publication status. Each listing has a producer ID and
+  a unique submission key. F1 writes it after validation and any required
+  certificate check. F2 updates quantity and dates for a published listing
+  belonging to the supplied producer ID.
+- **`certificate_checks`** stores certificate results associated with a
+  product. The current F1 worker records a successful check when it first
+  publishes an organic listing.
+- **`marketplace_products`** shows published listings whose availability
+  dates include today, using the database session's Europe/London timezone
+  in this setup. Both endpoints are inclusive. Zero-stock listings remain
+  visible with `available_for_orders = false`. Best-before dates are stored
+  as listing information.
 
-id — bigint (automatically generated primary key)
-name — text
-email — text
-farm_name — text
-created_at — timestamptz
-
-Products
-
-id — bigint (automatically generated primary key)
-producer_id — bigint (foreign key to producers.id)
-submission_key — text
-name — text
-description — text
-category — text
-farm_origin — text
-price — numeric(10, 2) (10 digits total, including 2 decimal places)
-quantity — integer
-availability_start — date
-availability_end — date
-harvest_date — date (optional)
-best_before_date — date (optional)
-allergens — text (optional)
-organic — boolean
-certificate_id — text (required when organic is true)
-certification_status — text
-publication_status — text
-created_at — timestamptz
-
-Certificate Checks
-
-id — bigint (automatically generated primary key)
-product_id — bigint (foreign key to products.id)
-certificate_id — text
-outcome — text
-message — text (optional)
-checked_at — timestamptz
-
-timestamptz means timestamp with time zone. Fields marked optional allow NULL;
-all other fields are required, with some supplied automatically by database defaults.
-The status and outcome fields use text with CHECK constraints limiting allowed values.
-
-## Empty schema
-
-`init/schema.sql` defines `producers`, `products`, `certificate_checks` and the
-`marketplace_products` view. There are no seed records or check scripts.
-The SQL CHECK constraints in the schema enforce data rules such as non-negative
-stock; these are separate from the removed check.sql test script.
-
-On first startup with an empty data volume, PostgreSQL runs `init/schema.sql`
-automatically. This creates the tables and view without inserting data. Existing
-volumes are left untouched; schema edits are not applied automatically to them.
-Workers use Europe/London for the connection timezone and seasonal dates.
-
-The view shows published, in-season products, including zero-stock listings with
-`available_for_orders = false`. Best-before withdrawal is not implemented.
+The named volume retains marketplace records after a restart or
+`docker compose down`. The initialization script runs only for a new
+database volume. Applying schema or password changes to an existing
+database requires an explicit database change. `docker compose down -v`
+deletes the demo's named volumes and their data.
 
 ## Demo producer for F1
 
-For our local demo, run this from the repo root and use the ID it prints in the F1 form.
+With the database running, run this from the repository root. It prints the
+numeric ID of the demo producer. Re-running the command returns the same ID.
 
 ```sh
-docker compose exec -T database psql -U marketplace -d marketplace <<'SQL'
+docker compose exec -T database psql -XAtq -v ON_ERROR_STOP=1 -U marketplace -d marketplace <<'SQL'
 INSERT INTO producers (name, email, farm_name)
 VALUES ('Demo Producer', 'desd-demo@example.invalid', 'Demo Farm')
 ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email
 RETURNING id;
+SQL
+```
+
+Use the ID in [F1](../camunda/README.md#run-f1) to publish a listing. Then
+enter the same ID in [F2](../camunda/README.md#run-f2-stock-and-seasonal-updates)
+to select and update it.
+
+## Check the saved listing
+
+After running F1 or F2, use this query to see the demo producer's published
+listings and their saved stock quantities and dates.
+
+```sh
+docker compose exec -T database psql -X -v ON_ERROR_STOP=1 -U marketplace -d marketplace <<'SQL'
+SELECT p.id, p.name, p.quantity, p.availability_start, p.availability_end
+FROM products AS p
+JOIN producers AS r ON r.id = p.producer_id
+WHERE r.email = 'desd-demo@example.invalid'
+  AND p.publication_status = 'published'
+ORDER BY p.id DESC;
 SQL
 ```
