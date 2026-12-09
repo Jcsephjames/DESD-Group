@@ -1,8 +1,10 @@
-fetch_requested_details.py
 
-Job type: fetch-product-details
+## `fetch_requested_details.py`
 
-Workflow: Select a product -> Fetch Requested Product Details -> pre-fill the edit form.
+**Job type:** `fetch-product-details`
 
-Loads the selected published listing for the producer and returns it as `currentProduct` and individual form variables. This covers the product name, description, category, farm origin, price, quantity, availability dates, harvest and best-before dates, allergens, organic status and certificate ID. Dates use `YYYY-MM-DD` and the price is sent as text with two decimal places. An invalid ID or a missing listing fails the job.
+**Workflow:** Select a product → Fetch Requested Product Details → Edit the product
 
+Loads the selected published listing for the producer from PostgreSQL and returns it as `currentProduct` and individual form variables. This pre-fills the editable form with the product's existing information.
+
+The data includes the product name, description, category, farm origin, price, quantity, availability dates, harvest date, best-before date, allergens, organic status, and certificate ID. Dates use `YYYY-MM-DD`, and the price is sent as a number. Invalid IDs or missing listings raise a `ValueError`, causing the job to fail.

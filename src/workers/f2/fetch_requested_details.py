@@ -84,6 +84,8 @@ def fetch_product_details(job, base_url, *, send=None):
     (send or post)(base_url, path, payload)
 
 
+
+
 def post(base_url, path, payload):
     request = Request(
         f"{base_url.rstrip('/')}/{path}",
