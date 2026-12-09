@@ -2,9 +2,9 @@
 
 ## Purpose and scope
 
-The Bristol Regional Food Network connects local food producers with customers within 20 miles of Bristol. This analysis focuses on the two selected functionalities: **Use Case 1, Producer Product Listing and Inventory Management**, and **Use Case 2, Customer Multi-Vendor Order, Checkout and Payment**.
+The Bristol Regional Food Network connects local food producers with customers within 20 miles of Bristol. This analysis covers **Use Case 1, Producer Product Listing and Inventory Management**, and **Use Case 2, Customer Multi-Vendor Order, Checkout and Payment**, as part of the wider marketplace. The Task 1 implementation selects Use Case 1 and covers two workflows: product submission, validation and publication, and stock and seasonal availability management.
 
-The strategic BPMN should show how these functions support the wider marketplace. The operational BPMN models can later show their detailed steps, decisions and exception paths.
+The strategic BPMN shows how business processes support the wider marketplace. The Task 1 operational BPMN models describe the detailed steps, decisions and exception paths for the two implemented workflows.
 
 ## Stakeholders
 

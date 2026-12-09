@@ -36,7 +36,7 @@ To run the standalone simulation, use `python3 simulation.py`. To stop the Docke
 - [`src/certification/`](src/certification/) — Mock organic certificate verification service.
 - [`src/database/`](src/database/) — PostgreSQL schema and setup instructions.
 - [`docs/analysis/`](docs/analysis/) — Business and stakeholder analysis, functional requirements and backlog.
-- [`docs/planning/`](docs/planning/) — Project planning files.
+- [Sprint 3 evidence](sprint-3-evidence.md#project-management) — Trello planning and completed work.
 - [`docs/assessment/`](docs/assessment/) — Assessment brief, case study and use cases.
 - [`docs/models/`](docs/models/) — Exported i* models and BPMN diagrams.
 - [`tests/`](tests/) — F1 and F2 regression tests.
