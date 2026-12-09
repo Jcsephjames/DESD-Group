@@ -39,7 +39,7 @@ Both executable processes run on self-hosted Camunda 8. Camunda Forms collect pr
 
 The earlier diagrams show how F1 and F2 were modelled before the single-pool revisions used for Sprint 3.
 
-The [Camunda Web Modeler project](https://hub.camunda.io/workspaces/cf51ce12-8aa8-4d77-a2a5-a9155fec7edc/projects/ee5a4b87-ca22-455f-8557-5e4d4c802c56) is an optional reference for reviewers with project access.
+The [Camunda Web Modeler project](https://hub.camunda.io/workspaces/cf51ce12-8aa8-4d77-a2a5-a9155fec7edc/projects/ee5a4b87-ca22-455f-8557-5e4d4c802c56) is where the group modelled the BPMN workflows.
 
 ## Run and demonstrate
 
