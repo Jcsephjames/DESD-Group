@@ -64,9 +64,9 @@ During a certification outage, F1 opens **View Pending Verification** in Tasklis
 and schedules a certificate check after 30 seconds. The notice can be dismissed
 without affecting the retry. Once the service returns a result, Camunda closes
 any open notice and either continues to publication or requests a correction.
-Redeploy the BPMN and restart workers after updating; existing instances keep
-their deployed process version. The PNG in `docs/models/BPMN Graphs` is a historical
-export; open the executable F1 `.bpmn` file for the updated diagram.
+Redeploy the BPMN and restart workers after updating. Existing instances keep
+their deployed process version. The [submission guide](../../submission.md#bpmn-models)
+links to the current and earlier diagram exports and the executable F1 model.
 
 ## Run F1
 

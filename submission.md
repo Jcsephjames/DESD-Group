@@ -18,9 +18,17 @@ Both executable processes run on self-hosted Camunda 8. Camunda Forms collect pr
 - **Analysis and backlog:** [Business and stakeholder analysis](docs/analysis/Business-Stakeholder.md), [wider marketplace process analysis](SBPAnalysis.md), and [functional requirements, priorities and acceptance criteria](docs/analysis/FunctionalRequirements.md).
 - **Project management:** [Trello board evidence](sprint-3-evidence.md#project-management) shows completed work across the three sprints.
 - **i* models:** [Strategic Dependency](docs/models/I%20Star%20Models/sd-diagram.png) and [Strategic Rationale](docs/models/I%20Star%20Models/SR%20model.png).
-- **BPMN:** [Strategic model](src/camunda/bpmn_files/New%20Strategic%20BPMN.bpmn), [executable F1](src/camunda/bpmn_files/New%20Product%20Submission%2C%20Validation%20and%20Publication%20%28f1%29%20%281%29.bpmn) and [executable F2](src/camunda/bpmn_files/Product%20and%20Seasonal%20Availability%20Management%20%28f2%29%20single%20pool.bpmn).
+- **BPMN:** [Strategic and operational diagrams, including earlier versions](#bpmn-models).
 - **Implementation:** [Camunda Forms](src/camunda/form_files/), [F1 workers](src/workers/f1/), [F2 workers](src/workers/f2/), [worker runner](src/workers/runner.py), [mock certification service](src/certification/) and [database schema](src/database/init/schema.sql).
 - **Legal, ethical, social and professional evaluation:** [Sprint 3 evaluation](docs/LegalEthicalSocialProfissional.docx), covering allergen information, personal data, organic claims, accessibility for producers and reliable inventory updates.
+
+### BPMN models
+
+- **Strategic BPMN** — [Diagram image](docs/models/BPMN%20Graphs/New%20Strategic%20BPMN.png) · [BPMN source](src/camunda/bpmn_files/New%20Strategic%20BPMN.bpmn)
+- **F1 — Product submission, validation and publication** — [Current single-pool diagram](docs/models/BPMN%20Graphs/Product%20Submission%2C%20Validation%20and%20Publication%20%28f1%29.png) · [Earlier diagram](docs/models/BPMN%20Graphs/Old%20Product%20Submission%2C%20Validation%20and%20Publication%20%28f1%29.png) · [Executable BPMN](src/camunda/bpmn_files/New%20Product%20Submission%2C%20Validation%20and%20Publication%20%28f1%29%20%281%29.bpmn)
+- **F2 — Stock and seasonal availability management** — [Current single-pool diagram](docs/models/BPMN%20Graphs/Product%20and%20Seasonal%20Availability%20Managment%20%28f2%29%20Single%20Pool.png) · [Earlier diagram](docs/models/BPMN%20Graphs/Old%20Product%20and%20Seasonal%20Availability%20Management%20%28f2%29.png) · [Executable BPMN](src/camunda/bpmn_files/Product%20and%20Seasonal%20Availability%20Management%20%28f2%29%20single%20pool.bpmn)
+
+The earlier diagrams show how F1 and F2 were modelled before the single-pool revisions used for Sprint 3.
 
 ## Run and demonstrate
 
