@@ -2,8 +2,8 @@ fetch_product_names.py
 
 Job type: fetch-product-names
 
-Workflow: producer enters their ID -> fetch product names -> select a product if any are found.
+Workflow: Enter Producer ID -> Fetch Product Names -> choose a product to edit.
 
-Looks up the producer's published products in PostgreSQL and returns them in `productOptions`. Each option shows the product name and ID. If the ID is invalid or there are no published products, it returns an empty list, sets `hasPublishedProducts` to false and fills in `productLookupError`.
+Loads the producer's published products from PostgreSQL and sorts them by name. Each option in `productOptions` shows the name and ID and passes the ID as text. An invalid producer ID or an empty result gives an empty list, sets `hasPublishedProducts` to false and fills in `productLookupError`.
 
 
