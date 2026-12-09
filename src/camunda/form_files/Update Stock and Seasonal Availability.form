@@ -1,0 +1,51 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "schemaVersion": 19,
+  "id": "f2-stock-and-season",
+  "type": "default",
+  "components": [
+    {
+      "id": "SelectedProduct",
+      "type": "text",
+      "text": "**Product:** {{productName}}"
+    },
+    {
+      "id": "StockUpdateError",
+      "type": "text",
+      "text": "{{stockUpdateError}}"
+    },
+    {
+      "id": "quantity",
+      "key": "quantity",
+      "label": "Stock quantity",
+      "type": "number",
+      "decimalDigits": 0,
+      "validate": {
+        "required": true,
+        "min": 0,
+        "max": 2147483647
+      }
+    },
+    {
+      "id": "AvailabilityStartDate",
+      "key": "availabilityStartDate",
+      "type": "datetime",
+      "subtype": "date",
+      "dateLabel": "Availability start",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "id": "AvailabilityEndDate",
+      "key": "availabilityEndDate",
+      "type": "datetime",
+      "subtype": "date",
+      "dateLabel": "Availability end",
+      "validate": {
+        "required": true
+      }
+    }
+  ]
+}
