@@ -9,7 +9,7 @@
 
 **Task 1 use case** — Producer Product Listing and Inventory Management
 
-[Sprint 3 submission guide](submission.md)
+[Task 1 final submission](Task1FinalSubmission.md)
 
 ## Requirements
 

@@ -1,10 +1,10 @@
 # Sprint 3 evidence
 
-[Back to the submission guide](submission.md)
+[Back to the submission guide](Task1FinalSubmission.md)
 
 ## Project management
 
-The Trello board captures completed work across all three sprints, with team member initials on individual cards. The **Sprint 3 Completed Tasks** column includes the single-pool workflows, Camunda implementation, model consistency checks and preparation for Task 2 integration. See the [submission guide](submission.md#individual-contribution-evidence) for examples from the Git history.
+The Trello board captures completed work across all three sprints, with team member initials on individual cards. The **Sprint 3 Completed Tasks** column includes the single-pool workflows, Camunda implementation, model consistency checks and preparation for Task 2 integration. See the [submission guide](Task1FinalSubmission.md#individual-contribution-evidence) for examples from the Git history.
 
 ![Trello board showing Sprint 1, Sprint 2 and Sprint 3 cards and team member initials](docs/evidence/sprint-3/trello-sprint-board.png)
 
@@ -44,4 +44,4 @@ The Camunda Operate screenshots show completed process instances from 8 December
 
 ![Completed F2 instance showing the correction loop followed by a successful update](docs/evidence/sprint-3/f2-stock-correction.png)
 
-The [submission guide](submission.md#run-and-demonstrate) records the separate smoke test that checked the saved values in PostgreSQL.
+The [submission guide](Task1FinalSubmission.md#run-and-demonstrate) records the separate smoke test that checked the saved values in PostgreSQL.

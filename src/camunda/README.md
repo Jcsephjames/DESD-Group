@@ -79,7 +79,7 @@ The deployer uploads the BPMN files in [`deployments.txt`](deployments.txt)
 and the `.form` files in [`form_files`](form_files/) and [`bpmn_files`](bpmn_files/)
 in one request. Both operational workflows use one pool with Producer and
 Marketplace lanes. The strategic BPMN is included in the repository for
-reference. [Current and earlier BPMN diagrams](../../submission.md#bpmn-models)
+reference. [Current and earlier BPMN diagrams](../../Task1FinalSubmission.md#bpmn-models)
 
 When editing a form, save its `.form` export under `form_files` and use the same
 form ID in the BPMN user task. After a BPMN or form change, redeploy and start a
