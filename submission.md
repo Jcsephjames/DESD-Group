@@ -44,7 +44,3 @@ Examples from the [repository history](https://github.com/Jcsephjames/DESD-Group
 - **Billy Manzi** — [i* Strategic Dependency model](https://github.com/Jcsephjames/DESD-Group/commit/c04d01f) and [correction worker](https://github.com/Jcsephjames/DESD-Group/commit/fcc0474).
 - **Joseph Moore** — [F1 workflow refinements](https://github.com/Jcsephjames/DESD-Group/commit/9fdd9b1) and [self-hosted F2 integration](https://github.com/Jcsephjames/DESD-Group/commit/656e89d).
 - **Leyla Ahmed** — [F2 single-pool BPMN](https://github.com/Jcsephjames/DESD-Group/commit/063781d) and [F2 product details and validation workers](https://github.com/Jcsephjames/DESD-Group/commit/9dc059e).
-
-The Task 1 assessment brief also requires a group Contribution Matrix with agreed overall percentages and signatures.
-
-AI assistance was used to draft this repository guide from the checked-in artefacts and commit history.
