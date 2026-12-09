@@ -1,0 +1,14 @@
+{
+  "id": "f1-publication-confirmation",
+  "type": "default",
+  "schemaVersion": 19,
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "components": [
+    {
+      "id": "PublicationConfirmationText",
+      "type": "text",
+      "text": "### Listing published\n\nYour listing has been published.\n\n{{if productName != null and productId != null then \"Listing: \" + productName + \". Product ID: \" + string(productId) + \".\" else \"\"}}\n\nComplete this task to acknowledge the confirmation."
+    }
+  ]
+}
