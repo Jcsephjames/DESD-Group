@@ -1,9 +1,14 @@
-validate_stock_update.py
+## `validate_stock_update.py`
+**Job type:** validate-stock-update
 
-Job type: validate-stock-update
+**Workflow:** Producer submits an edit (or a correction) → Validate and Standardise Details → either save the update or send the producer back to fix the problems.
 
-Workflow: Submit Stock / Seasonal Updates -> Validate and Standardise Details -> save the update or request corrections.
+This worker is the quality gate for a full product edit. It takes everything the producer just typed into the form — name, description, category, farm origin, price, quantity, both availability dates, optional harvest and best-before dates, allergens, organic flag and certificate ID — and runs the same checks we use when a brand-new product is first submitted.
 
-Checks the full product edit. The name, description, category and farm origin must be filled in. Price must be non-negative with up to two decimal places, and quantity must be a non-negative whole number. Both availability dates are required, with the end on or after the start. When both optional dates are entered, best-before must be on or after harvest. Organic products need a certificate ID. Returns `detailsValid` and either `standardisedProduct` with dates in `YYYY-MM-DD` or field errors and a summary for the correction form.
+It makes sure the required text fields are filled in, the price is a sensible non-negative number with at most two decimal places, and the quantity is a whole number that isn’t negative. Both availability dates must be present and the end date can’t be before the start. If the producer fills in both optional dates, the best-before date has to be on or after the harvest date. When the product is marked organic, a certificate ID is required.
+
+Dates are gently standardised to YYYY-MM-DD and numbers are cleaned up so the later update step gets clean, consistent values. If anything fails the checks, the worker returns a clear list of field-level errors plus a short summary the correction form can show the producer. If everything looks good, it returns detailsValid = true together with a tidy standardisedProduct object ready for the database.
+
+Nothing is written to the database here — this step only decides whether the edit is safe to apply.
 
 
